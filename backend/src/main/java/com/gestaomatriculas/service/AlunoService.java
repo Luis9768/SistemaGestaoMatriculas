@@ -315,6 +315,8 @@ public class AlunoService {
                 .dataNascimento(dto.getDataNascimento())
                 .responsavel(responsavel)
                 .endereco(dto.getEndereco())
+                .numero(dto.getNumero())
+                .complemento(dto.getComplemento())
                 .bairro(dto.getBairro())
                 .cidade(dto.getCidade())
                 .cep(dto.getCep())
@@ -366,6 +368,8 @@ public class AlunoService {
             aluno.setDataNascimento(dto.getDataNascimento());
         }
         if (dto.getEndereco() != null) aluno.setEndereco(dto.getEndereco().trim());
+        if (dto.getNumero() != null) aluno.setNumero(dto.getNumero().trim());
+        if (dto.getComplemento() != null) aluno.setComplemento(dto.getComplemento().trim());
         if (dto.getBairro() != null) aluno.setBairro(dto.getBairro().trim());
         if (dto.getCidade() != null) aluno.setCidade(dto.getCidade().trim());
         if (dto.getCep() != null) aluno.setCep(dto.getCep().trim());
@@ -469,6 +473,8 @@ public class AlunoService {
 
         return alunoRepository.findByCpf(cpfLimpo).map(existente -> {
             if (dto.getEndereco() != null && !dto.getEndereco().isBlank()) existente.setEndereco(dto.getEndereco());
+            if (dto.getNumero() != null && !dto.getNumero().isBlank()) existente.setNumero(dto.getNumero());
+            if (dto.getComplemento() != null && !dto.getComplemento().isBlank()) existente.setComplemento(dto.getComplemento());
             if (dto.getBairro() != null && !dto.getBairro().isBlank()) existente.setBairro(dto.getBairro());
             if (dto.getCidade() != null && !dto.getCidade().isBlank()) existente.setCidade(dto.getCidade());
             if (dto.getCep() != null && !dto.getCep().isBlank()) existente.setCep(dto.getCep());
@@ -501,6 +507,8 @@ public class AlunoService {
                     .dataNascimento(dto.getDataNascimento())
                     .responsavel(responsavel)
                     .endereco(dto.getEndereco())
+                    .numero(dto.getNumero())
+                    .complemento(dto.getComplemento())
                     .bairro(dto.getBairro())
                     .cidade(dto.getCidade())
                     .cep(dto.getCep())
@@ -638,6 +646,8 @@ public class AlunoService {
                 .menorDeIdade(aluno.isMenorDeIdade())
                 .responsavel(respDTO)
                 .endereco(aluno.getEndereco())
+                .numero(aluno.getNumero())
+                .complemento(aluno.getComplemento())
                 .bairro(aluno.getBairro())
                 .cidade(aluno.getCidade())
                 .cep(aluno.getCep())

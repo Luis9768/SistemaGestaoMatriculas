@@ -17,6 +17,7 @@ import {
   AlertCircle,
   MapPin,
   HeartHandshake,
+  Loader2,
 } from 'lucide-react';
 import {
   Turma,
@@ -25,6 +26,7 @@ import {
   aplicarMascaraCpf,
   aplicarMascaraTelefone,
   aplicarMascaraCep,
+  buscarEnderecoPorCep,
 } from '@/lib/api';
 
 interface InscricaoPublicaViewProps {
@@ -65,9 +67,32 @@ export function InscricaoPublicaView({
 
   // Endereço Residencial
   const [cep, setCep] = useState('');
+  const [buscandoCep, setBuscandoCep] = useState(false);
   const [endereco, setEndereco] = useState('');
+  const [numero, setNumero] = useState('');
+  const [complemento, setComplemento] = useState('');
   const [bairro, setBairro] = useState('');
   const [cidade, setCidade] = useState('Santo André');
+
+  const handleCepChange = async (novoCep: string) => {
+    const formatado = aplicarMascaraCep(novoCep);
+    setCep(formatado);
+
+    const digitos = formatado.replace(/\D/g, '');
+    if (digitos.length === 8) {
+      setBuscandoCep(true);
+      try {
+        const dados = await buscarEnderecoPorCep(digitos);
+        if (dados) {
+          if (dados.logradouro) setEndereco(dados.logradouro);
+          if (dados.bairro) setBairro(dados.bairro);
+          if (dados.localidade) setCidade(dados.localidade);
+        }
+      } finally {
+        setBuscandoCep(false);
+      }
+    }
+  };
 
   // Inclusão & Outras Perguntas
   const [genero, setGenero] = useState('');
@@ -134,6 +159,8 @@ export function InscricaoPublicaView({
         responsavelEmail: isMenor ? (responsavelEmail.trim() || undefined) : undefined,
         responsavelParentesco: isMenor ? responsavelParentesco : undefined,
         endereco: endereco.trim() || undefined,
+        numero: numero.trim() || undefined,
+        complemento: complemento.trim() || undefined,
         bairro: bairro.trim() || undefined,
         cidade: cidade.trim() || undefined,
         cep: cep.trim() || undefined,
@@ -175,6 +202,8 @@ export function InscricaoPublicaView({
             setTelefone('');
             setDataNascimento('');
             setEndereco('');
+            setNumero('');
+            setComplemento('');
             setCep('');
             setBairro('');
             setCidade('Santo André');
@@ -465,31 +494,68 @@ export function InscricaoPublicaView({
             Informe o CEP e endereço de residência do aluno para composição do dossiê escolar municipal.
           </p>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 text-xs">
             <div>
-              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">CEP</label>
-              <input
-                type="text"
-                placeholder="09000-000"
-                maxLength={9}
-                value={cep}
-                onChange={(e) => setCep(aplicarMascaraCep(e.target.value))}
-                className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-indigo-500 dark:focus:ring-indigo-400 font-mono transition"
-              />
+              <div className="flex items-center justify-between mb-1">
+                <label className="block font-bold text-slate-700 dark:text-slate-300">CEP</label>
+                {buscandoCep && (
+                  <span className="flex items-center gap-1 text-[11px] font-medium text-indigo-600 dark:text-indigo-400">
+                    <Loader2 className="w-3 h-3 animate-spin" />
+                    <span>Buscando...</span>
+                  </span>
+                )}
+              </div>
+              <div className="relative">
+                <input
+                  type="text"
+                  placeholder="09000-000"
+                  maxLength={9}
+                  value={cep}
+                  onChange={(e) => handleCepChange(e.target.value)}
+                  className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-indigo-500 dark:focus:ring-indigo-400 font-mono transition"
+                />
+                {buscandoCep && (
+                  <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-indigo-500">
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  </div>
+                )}
+              </div>
             </div>
 
-            <div className="md:col-span-2">
-              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Logradouro e Número</label>
+            <div className="sm:col-span-1 md:col-span-3">
+              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Logradouro / Rua</label>
               <input
                 type="text"
-                placeholder="Ex: Rua Coronel Oliveira Lima, 123"
+                placeholder="Ex: Rua Coronel Oliveira Lima"
                 value={endereco}
                 onChange={(e) => setEndereco(e.target.value)}
                 className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-indigo-500 dark:focus:ring-indigo-400 transition"
               />
             </div>
 
-            <div className="md:col-span-2">
+            <div>
+              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Número</label>
+              <input
+                type="text"
+                placeholder="Ex: 123 ou S/N"
+                value={numero}
+                onChange={(e) => setNumero(e.target.value)}
+                className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-indigo-500 dark:focus:ring-indigo-400 transition"
+              />
+            </div>
+
+            <div>
+              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Complemento</label>
+              <input
+                type="text"
+                placeholder="Ex: Apto 42, Bloco B, Casa 2"
+                value={complemento}
+                onChange={(e) => setComplemento(e.target.value)}
+                className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-indigo-500 dark:focus:ring-indigo-400 transition"
+              />
+            </div>
+
+            <div>
               <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Bairro</label>
               <input
                 type="text"

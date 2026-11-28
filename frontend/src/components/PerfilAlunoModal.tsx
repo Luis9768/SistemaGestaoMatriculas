@@ -12,6 +12,7 @@ import {
   formatarTelefone,
   aplicarMascaraCep,
   formatarCep,
+  buscarEnderecoPorCep,
 } from '@/lib/api';
 import { getCorTemaEscola, getSchoolThemeColors } from '@/lib/escolaUtils';
 import { ModalCertificado } from './ModalCertificado';
@@ -46,6 +47,7 @@ import {
   Clock,
   ArrowRight,
   ShieldAlert,
+  Loader2,
 } from 'lucide-react';
 
 interface PerfilAlunoModalProps {
@@ -122,9 +124,32 @@ export function PerfilAlunoModal({
   const [editEmail, setEditEmail] = useState('');
   const [editTelefone, setEditTelefone] = useState('');
   const [editEndereco, setEditEndereco] = useState('');
+  const [editNumero, setEditNumero] = useState('');
+  const [editComplemento, setEditComplemento] = useState('');
   const [editCep, setEditCep] = useState('');
+  const [buscandoCep, setBuscandoCep] = useState(false);
   const [editBairro, setEditBairro] = useState('');
   const [editCidade, setEditCidade] = useState('');
+
+  const handleCepChange = async (novoCep: string) => {
+    const formatado = aplicarMascaraCep(novoCep);
+    setEditCep(formatado);
+
+    const digitos = formatado.replace(/\D/g, '');
+    if (digitos.length === 8) {
+      setBuscandoCep(true);
+      try {
+        const dados = await buscarEnderecoPorCep(digitos);
+        if (dados) {
+          if (dados.logradouro) setEditEndereco(dados.logradouro);
+          if (dados.bairro) setEditBairro(dados.bairro);
+          if (dados.localidade) setEditCidade(dados.localidade);
+        }
+      } finally {
+        setBuscandoCep(false);
+      }
+    }
+  };
   const [editGenero, setEditGenero] = useState('');
   const [editNeurodiverso, setEditNeurodiverso] = useState(false);
   const [editNeurodiversoDetalhe, setEditNeurodiversoDetalhe] = useState('');
@@ -183,6 +208,8 @@ export function PerfilAlunoModal({
       setEditEmail(perfil.aluno.email || '');
       setEditTelefone(aplicarMascaraTelefone(perfil.aluno.telefone || ''));
       setEditEndereco(perfil.aluno.endereco || '');
+      setEditNumero(perfil.aluno.numero || '');
+      setEditComplemento(perfil.aluno.complemento || '');
       setEditCep(aplicarMascaraCep(perfil.aluno.cep || ''));
       setEditBairro(perfil.aluno.bairro || '');
       setEditCidade(perfil.aluno.cidade || '');
@@ -212,6 +239,8 @@ export function PerfilAlunoModal({
         email: editEmail.trim(),
         telefone: editTelefone.trim() || undefined,
         endereco: editEndereco.trim() || undefined,
+        numero: editNumero.trim() || undefined,
+        complemento: editComplemento.trim() || undefined,
         bairro: editBairro.trim() || undefined,
         cidade: editCidade.trim() || undefined,
         cep: editCep.trim() || undefined,
@@ -288,7 +317,7 @@ export function PerfilAlunoModal({
               <div class="field"><span class="field-label">Identidade de Gênero:</span> ${aluno.genero || 'Não informado'}</div>
               <div class="field"><span class="field-label">E-mail:</span> ${aluno.email}</div>
               <div class="field"><span class="field-label">Telefone:</span> ${formatarTelefone(aluno.telefone) || 'Não informado'}</div>
-              <div class="field"><span class="field-label">Endereço:</span> ${aluno.endereco || 'Não informado'}</div>
+              <div class="field"><span class="field-label">Endereço:</span> ${aluno.endereco || 'Não informado'}${aluno.numero ? ', nº ' + aluno.numero : ''}${aluno.complemento ? ' - ' + aluno.complemento : ''}</div>
               <div class="field"><span class="field-label">CEP:</span> ${aluno.cep || 'Não informado'}</div>
               <div class="field"><span class="field-label">Bairro / Cidade:</span> ${(aluno.bairro || '') + ' - ' + (aluno.cidade || 'Santo André')}/SP</div>
             </div>
@@ -406,7 +435,7 @@ export function PerfilAlunoModal({
           alunoDataNascimento: aluno.dataNascimento,
           alunoIdade: calcularIdade(aluno.dataNascimento) || undefined,
           alunoEnderecoCompleto: aluno.endereco
-            ? `${aluno.endereco}, ${aluno.bairro || ''} - ${aluno.cidade || 'Santo André'}/SP`
+            ? `${aluno.endereco}${aluno.numero ? ', nº ' + aluno.numero : ''}${aluno.complemento ? ' - ' + aluno.complemento : ''}, ${aluno.bairro || ''} - ${aluno.cidade || 'Santo André'}/SP`
             : 'Santo André - SP',
           alunoNomeResponsavel: aluno.responsavel?.nome,
           alunoCpfResponsavel: aluno.responsavel?.cpf,
@@ -1320,26 +1349,65 @@ export function PerfilAlunoModal({
                       </span>
                       <div className="grid grid-cols-3 gap-2">
                         <div>
-                          <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">
-                            CEP
-                          </label>
-                          <input
-                            type="text"
-                            placeholder="09000-000"
-                            maxLength={9}
-                            value={editCep}
-                            onChange={(e) => setEditCep(aplicarMascaraCep(e.target.value))}
-                            className="w-full border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-xs bg-white dark:bg-slate-800"
-                          />
+                          <div className="flex items-center justify-between mb-1">
+                            <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-400">
+                              CEP
+                            </label>
+                            {buscandoCep && (
+                              <Loader2 className="w-3 h-3 animate-spin text-indigo-500" />
+                            )}
+                          </div>
+                          <div className="relative">
+                            <input
+                              type="text"
+                              placeholder="09000-000"
+                              maxLength={9}
+                              value={editCep}
+                              onChange={(e) => handleCepChange(e.target.value)}
+                              className="w-full border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-xs bg-white dark:bg-slate-800"
+                            />
+                            {buscandoCep && (
+                              <div className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-indigo-500">
+                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                              </div>
+                            )}
+                          </div>
                         </div>
                         <div className="col-span-2">
                           <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">
-                            Logradouro
+                            Logradouro / Rua
                           </label>
                           <input
                             type="text"
                             value={editEndereco}
                             onChange={(e) => setEditEndereco(e.target.value)}
+                            className="w-full border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-xs bg-white dark:bg-slate-800"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">
+                            Número
+                          </label>
+                          <input
+                            type="text"
+                            placeholder="Ex: 123 ou S/N"
+                            value={editNumero}
+                            onChange={(e) => setEditNumero(e.target.value)}
+                            className="w-full border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-xs bg-white dark:bg-slate-800"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">
+                            Complemento
+                          </label>
+                          <input
+                            type="text"
+                            placeholder="Ex: Apto 42"
+                            value={editComplemento}
+                            onChange={(e) => setEditComplemento(e.target.value)}
                             className="w-full border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-xs bg-white dark:bg-slate-800"
                           />
                         </div>
@@ -1448,9 +1516,11 @@ export function PerfilAlunoModal({
 
                     <div className="space-y-2 text-xs">
                       <div>
-                        <span className="text-[10px] text-slate-400 uppercase font-mono block">Logradouro</span>
+                        <span className="text-[10px] text-slate-400 uppercase font-mono block">Logradouro e Número</span>
                         <span className="font-semibold text-slate-800 dark:text-slate-200">
                           {aluno.endereco || 'Não informado'}
+                          {aluno.numero ? `, nº ${aluno.numero}` : ''}
+                          {aluno.complemento ? ` (${aluno.complemento})` : ''}
                         </span>
                       </div>
                       <div>

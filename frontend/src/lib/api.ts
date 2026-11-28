@@ -160,6 +160,8 @@ export interface Aluno {
   menorDeIdade?: boolean;
   responsavel?: Responsavel;
   endereco?: string;
+  numero?: string;
+  complemento?: string;
   bairro?: string;
   cidade?: string;
   cep?: string;
@@ -518,6 +520,8 @@ export interface InscricaoExternaPayload {
   responsavelEmail?: string;
   responsavelParentesco?: string;
   endereco?: string;
+  numero?: string;
+  complemento?: string;
   bairro?: string;
   cidade?: string;
   cep?: string;
@@ -629,6 +633,32 @@ export const formatarCep = (valor?: string): string => {
     return `${digits.slice(0, 5)}-${digits.slice(5)}`;
   }
   return valor;
+};
+
+export interface ViaCepResultado {
+  cep: string;
+  logradouro: string;
+  complemento: string;
+  bairro: string;
+  localidade: string;
+  uf: string;
+  erro?: boolean | string;
+}
+
+export const buscarEnderecoPorCep = async (cep: string): Promise<ViaCepResultado | null> => {
+  const digits = cep.replace(/\D/g, '');
+  if (digits.length !== 8) return null;
+
+  try {
+    const res = await fetch(`https://viacep.com.br/ws/${digits}/json/`);
+    if (!res.ok) return null;
+    const data = await res.json();
+    if (data.erro) return null;
+    return data;
+  } catch (err) {
+    console.error('Erro ao consultar ViaCEP:', err);
+    return null;
+  }
 };
 
 const getAuthHeaders = (): Record<string, string> => {

@@ -30,6 +30,8 @@ public class AlunoDTO {
     private ResponsavelDTO responsavel;
 
     private String endereco;
+    private String numero;
+    private String complemento;
     private String bairro;
     private String cidade;
     private String cep;

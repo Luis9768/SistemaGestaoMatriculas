@@ -104,31 +104,43 @@ public class MatriculaService {
         Turma turma = turmaRepository.findByIdWithLock(dto.getTurmaId())
                 .orElseThrow(() -> new ResourceNotFoundException("Turma não encontrada com id: " + dto.getTurmaId()));
 
-        Aluno aluno = alunoService.obterOuCriar(
-                dto.getNome(),
-                dto.getCpf(),
-                dto.getEmail(),
-                dto.getTelefone(),
-                dto.getDataNascimento(),
-                dto.getResponsavelNome(),
-                dto.getResponsavelCpf(),
-                dto.getResponsavelTelefone(),
-                dto.getResponsavelEmail(),
-                dto.getResponsavelParentesco(),
-                dto.getEndereco(),
-                dto.getBairro(),
-                dto.getCidade(),
-                dto.getCep(),
-                dto.getGenero(),
-                dto.getNeurodiverso(),
-                dto.getNeurodiversoDetalhe(),
-                dto.getPcd(),
-                dto.getPcdDetalhe(),
-                dto.getContatoEmergencia(),
-                dto.getConsentimentoLgpdDadosSensiveis(),
-                dto.getConsentimentoUsoImagem(),
-                dto.getTermoPapelEntregue()
-        );
+        ResponsavelDTO respDTO = null;
+        if (dto.getResponsavelNome() != null || dto.getResponsavelCpf() != null) {
+            respDTO = ResponsavelDTO.builder()
+                    .nome(dto.getResponsavelNome())
+                    .cpf(dto.getResponsavelCpf())
+                    .telefone(dto.getResponsavelTelefone())
+                    .email(dto.getResponsavelEmail())
+                    .grauParentesco(dto.getResponsavelParentesco())
+                    .build();
+        }
+
+        AlunoDTO alunoDTO = AlunoDTO.builder()
+                .nome(dto.getNome())
+                .cpf(dto.getCpf())
+                .email(dto.getEmail())
+                .telefone(dto.getTelefone())
+                .dataNascimento(dto.getDataNascimento())
+                .responsavel(respDTO)
+                .endereco(dto.getEndereco())
+                .numero(dto.getNumero())
+                .complemento(dto.getComplemento())
+                .bairro(dto.getBairro())
+                .cidade(dto.getCidade())
+                .cep(dto.getCep())
+                .genero(dto.getGenero())
+                .neurodiverso(dto.getNeurodiverso())
+                .neurodiversoDetalhe(dto.getNeurodiversoDetalhe())
+                .pcd(dto.getPcd())
+                .pcdDetalhe(dto.getPcdDetalhe())
+                .contatoEmergencia(dto.getContatoEmergencia())
+                .consentimentoLgpd(true)
+                .consentimentoLgpdDadosSensiveis(dto.getConsentimentoLgpdDadosSensiveis())
+                .consentimentoUsoImagem(dto.getConsentimentoUsoImagem())
+                .termoPapelEntregue(dto.getTermoPapelEntregue())
+                .build();
+
+        Aluno aluno = alunoService.obterOuCriar(alunoDTO);
 
         return realizarMatricula(aluno, turma, dto.getCanalOrigem(), dto.getObservacoes());
     }

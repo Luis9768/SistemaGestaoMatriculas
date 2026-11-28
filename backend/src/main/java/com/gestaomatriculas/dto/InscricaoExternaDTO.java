@@ -37,6 +37,8 @@ public class InscricaoExternaDTO {
 
     // Ficha Cadastral e Inclusão
     private String endereco;
+    private String numero;
+    private String complemento;
     private String bairro;
     private String cidade;
     private String cep;

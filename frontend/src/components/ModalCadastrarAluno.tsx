@@ -17,6 +17,7 @@ import {
   HeartHandshake,
   Camera,
   FileCheck,
+  Loader2,
 } from 'lucide-react';
 import {
   api,
@@ -25,6 +26,7 @@ import {
   aplicarMascaraCpf,
   aplicarMascaraTelefone,
   aplicarMascaraCep,
+  buscarEnderecoPorCep,
 } from '@/lib/api';
 
 interface ModalCadastrarAlunoProps {
@@ -46,9 +48,32 @@ export function ModalCadastrarAluno({
 
   // Endereço Residencial
   const [cep, setCep] = useState('');
+  const [buscandoCep, setBuscandoCep] = useState(false);
   const [endereco, setEndereco] = useState('');
+  const [numero, setNumero] = useState('');
+  const [complemento, setComplemento] = useState('');
   const [bairro, setBairro] = useState('');
   const [cidade, setCidade] = useState('Santo André');
+
+  const handleCepChange = async (novoCep: string) => {
+    const formatado = aplicarMascaraCep(novoCep);
+    setCep(formatado);
+
+    const digitos = formatado.replace(/\D/g, '');
+    if (digitos.length === 8) {
+      setBuscandoCep(true);
+      try {
+        const dados = await buscarEnderecoPorCep(digitos);
+        if (dados) {
+          if (dados.logradouro) setEndereco(dados.logradouro);
+          if (dados.bairro) setBairro(dados.bairro);
+          if (dados.localidade) setCidade(dados.localidade);
+        }
+      } finally {
+        setBuscandoCep(false);
+      }
+    }
+  };
 
   // Inclusão & Acessibilidade
   const [genero, setGenero] = useState('');
@@ -88,6 +113,8 @@ export function ModalCadastrarAluno({
     setDataNascimento('');
     setCep('');
     setEndereco('');
+    setNumero('');
+    setComplemento('');
     setBairro('');
     setCidade('Santo André');
     setGenero('');
@@ -141,6 +168,8 @@ export function ModalCadastrarAluno({
         dataNascimento: dataNascimento || undefined,
         menorDeIdade: isMenor,
         endereco: endereco.trim() || undefined,
+        numero: numero.trim() || undefined,
+        complemento: complemento.trim() || undefined,
         bairro: bairro.trim() || undefined,
         cidade: cidade.trim() || undefined,
         cep: cep.trim() || undefined,
@@ -331,41 +360,82 @@ export function ModalCadastrarAluno({
                   <span>Endereço Residencial</span>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
                   <div>
-                    <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                      CEP
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="09000-000"
-                      maxLength={9}
-                      value={cep}
-                      onChange={(e) => setCep(aplicarMascaraCep(e.target.value))}
-                      className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500 dark:text-white"
-                    />
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="block font-bold text-slate-700 dark:text-slate-300">
+                        CEP
+                      </label>
+                      {buscandoCep && (
+                        <span className="flex items-center gap-1 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
+                          <Loader2 className="w-3 h-3 animate-spin" />
+                          <span>Buscando...</span>
+                        </span>
+                      )}
+                    </div>
+                    <div className="relative">
+                      <input
+                        type="text"
+                        placeholder="09000-000"
+                        maxLength={9}
+                        value={cep}
+                        onChange={(e) => handleCepChange(e.target.value)}
+                        className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500 dark:text-white"
+                      />
+                      {buscandoCep && (
+                        <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-emerald-500">
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                        </div>
+                      )}
+                    </div>
                   </div>
 
-                  <div className="sm:col-span-2">
+                  <div className="sm:col-span-3">
                     <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                      Logradouro e Número
+                      Logradouro / Rua
                     </label>
                     <input
                       type="text"
-                      placeholder="Ex: Rua Coronel Oliveira Lima, 123"
+                      placeholder="Ex: Rua Coronel Oliveira Lima"
                       value={endereco}
                       onChange={(e) => setEndereco(e.target.value)}
                       className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500 dark:text-white"
                     />
                   </div>
 
-                  <div className="sm:col-span-2">
+                  <div>
+                    <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                      Número
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="Ex: 123 ou S/N"
+                      value={numero}
+                      onChange={(e) => setNumero(e.target.value)}
+                      className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500 dark:text-white"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                      Complemento
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="Ex: Apto 42, Bloco B"
+                      value={complemento}
+                      onChange={(e) => setComplemento(e.target.value)}
+                      className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500 dark:text-white"
+                    />
+                  </div>
+
+                  <div>
                     <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
                       Bairro
                     </label>
                     <input
                       type="text"
-                      placeholder="Ex: Centro, Vila Assunção, Campestre"
+                      placeholder="Ex: Centro"
                       value={bairro}
                       onChange={(e) => setBairro(e.target.value)}
                       className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500 dark:text-white"

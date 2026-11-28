@@ -29,6 +29,7 @@ import {
   aplicarMascaraCpf,
   aplicarMascaraTelefone,
   aplicarMascaraCep,
+  buscarEnderecoPorCep,
 } from '@/lib/api';
 import { getSchoolThemeColors } from '@/lib/escolaUtils';
 
@@ -75,9 +76,32 @@ export function ModalMatricularTurma({
 
   // Endereço
   const [cep, setCep] = useState('');
+  const [buscandoCep, setBuscandoCep] = useState(false);
   const [endereco, setEndereco] = useState('');
+  const [numero, setNumero] = useState('');
+  const [complemento, setComplemento] = useState('');
   const [bairro, setBairro] = useState('');
   const [cidade, setCidade] = useState('Santo André');
+
+  const handleCepChange = async (novoCep: string) => {
+    const formatado = aplicarMascaraCep(novoCep);
+    setCep(formatado);
+
+    const digitos = formatado.replace(/\D/g, '');
+    if (digitos.length === 8) {
+      setBuscandoCep(true);
+      try {
+        const dados = await buscarEnderecoPorCep(digitos);
+        if (dados) {
+          if (dados.logradouro) setEndereco(dados.logradouro);
+          if (dados.bairro) setBairro(dados.bairro);
+          if (dados.localidade) setCidade(dados.localidade);
+        }
+      } finally {
+        setBuscandoCep(false);
+      }
+    }
+  };
 
   // Inclusão & Acessibilidade
   const [genero, setGenero] = useState('');
@@ -147,6 +171,8 @@ export function ModalMatricularTurma({
     setObservacoesNovo('');
     setCep('');
     setEndereco('');
+    setNumero('');
+    setComplemento('');
     setBairro('');
     setCidade('Santo André');
     setGenero('');
@@ -250,6 +276,8 @@ export function ModalMatricularTurma({
         observacoes: observacoesNovo.trim() || undefined,
         cep: cep.trim() || undefined,
         endereco: endereco.trim() || undefined,
+        numero: numero.trim() || undefined,
+        complemento: complemento.trim() || undefined,
         bairro: bairro.trim() || undefined,
         cidade: cidade.trim() || undefined,
         genero: genero || undefined,
@@ -718,29 +746,71 @@ export function ModalMatricularTurma({
                   <span>Endereço Residencial</span>
                 </h3>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
-                      CEP
-                    </label>
-                    <input
-                      type="text"
-                      value={cep}
-                      onChange={(e) => setCep(aplicarMascaraCep(e.target.value))}
-                      placeholder="09000-000"
-                      className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-xl text-xs"
-                    />
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300">
+                        CEP
+                      </label>
+                      {buscandoCep && (
+                        <span className="flex items-center gap-1 text-[11px] font-medium text-stone-500">
+                          <Loader2 className="w-3 h-3 animate-spin" />
+                          <span>Buscando...</span>
+                        </span>
+                      )}
+                    </div>
+                    <div className="relative">
+                      <input
+                        type="text"
+                        value={cep}
+                        onChange={(e) => handleCepChange(e.target.value)}
+                        placeholder="09000-000"
+                        maxLength={9}
+                        className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-xl text-xs"
+                      />
+                      {buscandoCep && (
+                        <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-stone-500">
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        </div>
+                      )}
+                    </div>
                   </div>
 
-                  <div className="sm:col-span-2">
+                  <div className="sm:col-span-3">
                     <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
-                      Logradouro e Número
+                      Logradouro / Rua
                     </label>
                     <input
                       type="text"
                       value={endereco}
                       onChange={(e) => setEndereco(e.target.value)}
-                      placeholder="Rua, Avenida, número e complemento..."
+                      placeholder="Rua, Avenida..."
+                      className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-xl text-xs"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
+                      Número
+                    </label>
+                    <input
+                      type="text"
+                      value={numero}
+                      onChange={(e) => setNumero(e.target.value)}
+                      placeholder="Ex: 123 ou S/N"
+                      className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-xl text-xs"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
+                      Complemento
+                    </label>
+                    <input
+                      type="text"
+                      value={complemento}
+                      onChange={(e) => setComplemento(e.target.value)}
+                      placeholder="Ex: Apto 42"
                       className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-xl text-xs"
                     />
                   </div>
@@ -758,7 +828,7 @@ export function ModalMatricularTurma({
                     />
                   </div>
 
-                  <div className="sm:col-span-2">
+                  <div>
                     <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
                       Cidade
                     </label>

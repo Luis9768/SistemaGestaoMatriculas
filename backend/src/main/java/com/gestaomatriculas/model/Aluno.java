@@ -49,6 +49,12 @@ public class Aluno {
     @Column(name = "endereco")
     private String endereco;
 
+    @Column(name = "numero", length = 30)
+    private String numero;
+
+    @Column(name = "complemento", length = 100)
+    private String complemento;
+
     @Column(name = "bairro")
     private String bairro;
 
