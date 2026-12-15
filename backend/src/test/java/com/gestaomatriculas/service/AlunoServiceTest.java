@@ -32,6 +32,9 @@ class AlunoServiceTest {
     @Mock
     private ResponsavelRepository responsavelRepository;
 
+    @Mock
+    private AuditoriaService auditoriaService;
+
     @InjectMocks
     private AlunoService alunoService;
 

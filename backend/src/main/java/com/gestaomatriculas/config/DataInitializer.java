@@ -19,18 +19,43 @@ public class DataInitializer implements CommandLineRunner {
     private final EscolaRepository escolaRepository;
     private final UsuarioRepository usuarioRepository;
     private final com.gestaomatriculas.repository.MatriculaRepository matriculaRepository;
+    private final com.gestaomatriculas.repository.AlunoRepository alunoRepository;
     private final com.gestaomatriculas.service.MatriculaSeederService matriculaSeederService;
     private final PasswordEncoder passwordEncoder;
     private final org.springframework.cache.CacheManager cacheManager;
 
-    @org.springframework.beans.factory.annotation.Value("${app.initial.password:${INITIAL_USER_PASSWORD:admin123}}")
+    private static final int TAMANHO_MINIMO_SENHA = 8;
+    private static final String CARACTERES_SENHA =
+            "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+
+    @org.springframework.beans.factory.annotation.Value("${app.initial.password:}")
     private String initialConfiguredPassword;
 
+    @org.springframework.beans.factory.annotation.Value("${app.initial.admin-email:luis@email.com}")
+    private String initialAdminEmail;
+
+    /**
+     * Senha do administrador inicial. Sem INITIAL_USER_PASSWORD, gera uma senha aleatória
+     * (exibida uma única vez no log). Nunca usa senha fixa no código.
+     */
     private String resolveInitialPassword() {
-        if (initialConfiguredPassword != null && !initialConfiguredPassword.trim().isEmpty()) {
-            return initialConfiguredPassword.trim();
+        if (initialConfiguredPassword != null && !initialConfiguredPassword.isBlank()) {
+            String senha = initialConfiguredPassword.trim();
+            if (senha.length() < TAMANHO_MINIMO_SENHA) {
+                throw new IllegalStateException("INITIAL_USER_PASSWORD deve ter no mínimo "
+                        + TAMANHO_MINIMO_SENHA + " caracteres.");
+            }
+            return senha;
         }
-        return "admin123";
+        java.security.SecureRandom random = new java.security.SecureRandom();
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < 16; i++) {
+            sb.append(CARACTERES_SENHA.charAt(random.nextInt(CARACTERES_SENHA.length())));
+        }
+        String gerada = sb.toString();
+        log.warn("[SEGURANÇA] INITIAL_USER_PASSWORD não definido. Senha temporária gerada para {}: {} "
+                + "(exibida apenas agora; troque-a no primeiro acesso).", initialAdminEmail, gerada);
+        return gerada;
     }
 
     @Override
@@ -72,22 +97,28 @@ public class DataInitializer implements CommandLineRunner {
                     .build());
         }
 
-        // 2. Garante estritamente o usuário do administrador Luis
-        if (usuarioRepository.findByEmail("luis@email.com").isEmpty()) {
+        // 2. Cria o administrador inicial SOMENTE se não existir nenhum ADMIN.
+        //    (Antes era recriado sempre que o e-mail fixo sumia, o que permitia
+        //    reaparecer um admin com senha padrão após renomear o original.)
+        if (!usuarioRepository.existsByRole(Role.ROLE_ADMIN)) {
+            String email = initialAdminEmail.trim().toLowerCase();
             usuarioRepository.save(Usuario.builder()
-                    .nome("Luis Admin")
-                    .email("luis@email.com")
+                    .nome("Administrador")
+                    .email(email)
                     .senha(passwordEncoder.encode(resolveInitialPassword()))
                     .role(Role.ROLE_ADMIN)
                     .escola(null) // Acesso global
                     .ativo(true)
                     .build());
-            log.info("[SEGURANÇA] Usuário administrador luis@email.com inicializado com sucesso.");
+            log.info("[SEGURANÇA] Administrador inicial {} criado (nenhum ADMIN existia).", email);
         }
 
-        // 3. Inicializa cenários de matrículas se o banco estiver vazio
-        if (matriculaRepository.count() == 0) {
-            log.info("[DATA INITIALIZER] Nenhuma matrícula encontrada. Semeando cenários contextuais...");
+        // 3. Dados fictícios de demonstração: apenas com APP_SEED_ENABLED=true e banco
+        //    totalmente vazio. O seeder APAGA alunos/responsáveis/presenças antes de semear.
+        if (matriculaSeederService.isHabilitado()
+                && matriculaRepository.count() == 0
+                && alunoRepository.count() == 0) {
+            log.info("[DATA INITIALIZER] Seed de demonstração habilitado e banco vazio. Semeando cenários...");
             matriculaSeederService.resetAndSeed();
         }
 

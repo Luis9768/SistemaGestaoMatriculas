@@ -26,8 +26,20 @@ public class MatriculaSeederService {
     private final TurmaRepository turmaRepository;
     private final CacheManager cacheManager;
 
+    /** Seed de demonstração APAGA dados reais; só roda com APP_SEED_ENABLED=true. */
+    @org.springframework.beans.factory.annotation.Value("${app.seed.enabled:false}")
+    private boolean habilitado;
+
+    public boolean isHabilitado() {
+        return habilitado;
+    }
+
     @Transactional
     public Map<String, Object> resetAndSeed() {
+        if (!habilitado) {
+            throw new com.gestaomatriculas.exception.BusinessException(
+                    "Seed de demonstração desabilitado neste ambiente (APP_SEED_ENABLED=false).");
+        }
         log.info("[SEEDER] Iniciando limpeza total de matrículas e presença para novo seed contextualizado...");
 
         // 1. Limpeza em cascata respeitando integridade referencial

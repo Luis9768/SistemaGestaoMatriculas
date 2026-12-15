@@ -57,15 +57,21 @@ No painel do Easypanel, o método mais limpo e fácil de gerenciar é criar **1 
    ```env
    SPRING_PROFILES_ACTIVE=prod
    DATABASE_URL=postgresql://postgres:SUA_SENHA@postgres:5432/gestao_matriculas
-   CORS_ALLOWED_ORIGINS=*
+   JWT_SECRET=<saída de: openssl rand -base64 48>
+   CORS_ALLOWED_ORIGINS=https://matriculas.seudominio.com
    SPRING_CACHE_TYPE=caffeine
-   INITIAL_USER_PASSWORD=admin123
+   INITIAL_ADMIN_EMAIL=luis@email.com
+   INITIAL_USER_PASSWORD=<senha forte, mínimo 8 caracteres>
    ```
-   *(Substitua `DATABASE_URL` pela conexão do serviço Postgres criado no Passo 2. Se usar Redis, defina `SPRING_CACHE_TYPE=redis`).*
+   *(Substitua `DATABASE_URL` pela conexão do serviço Postgres criado no Passo 2. Se usar Redis, defina `SPRING_CACHE_TYPE=redis` e `SPRING_DATA_REDIS_PASSWORD`).*
+
+   > ⚠️ **`JWT_SECRET` é obrigatório.** Sem ele o backend não sobe no perfil `prod`. Quem conhece esse valor consegue se passar por qualquer usuário, inclusive o administrador. Gere um valor único por ambiente e nunca o coloque no Git.
+   >
+   > ⚠️ **`CORS_ALLOWED_ORIGINS`** deve conter o domínio **exato** do frontend (Passo 4). Sem ele, o navegador bloqueia as chamadas.
 
 8. Clique em **"Deploy"**.
    - O healthcheck nativo consultará `GET /api/health` até o Spring inicializar.
-   - O `DataInitializer` criará automaticamente as tabelas e o usuário inicial: `luis@email.com` / `admin123`.
+   - O `DataInitializer` criará automaticamente as tabelas e o administrador inicial (`INITIAL_ADMIN_EMAIL` / `INITIAL_USER_PASSWORD`), **apenas se ainda não existir nenhum administrador**.
 
 ---
 
@@ -97,22 +103,29 @@ No painel do Easypanel, o método mais limpo e fácil de gerenciar é criar **1 
 Se preferir subir tudo de uma vez só:
 1. No Easypanel, clique em **"+ Service"** -> **"Compose"**.
 2. Cole o conteúdo de [docker-compose.yml](file:///c:/Users/luis.miguel/Desktop/SistemaGestaoMatriculas/docker-compose.yml).
-3. Preencha o arquivo `.env` no Easypanel com base no [.env.example](file:///c:/Users/luis.miguel/Desktop/SistemaGestaoMatriculas/.env.example):
+3. Preencha o arquivo `.env` no Easypanel com base no [.env.example](.env.example). O compose **se recusa a subir** sem estas variáveis:
    ```env
-   CORS_ALLOWED_ORIGINS=*
+   POSTGRES_PASSWORD=<senha forte>
+   REDIS_PASSWORD=<senha forte>
+   JWT_SECRET=<saída de: openssl rand -base64 48>
+   CORS_ALLOWED_ORIGINS=https://matriculas.seudominio.com
    NEXT_PUBLIC_API_URL=https://api.seudominio.com/api
+   INITIAL_USER_PASSWORD=<senha forte>
    ```
+   Postgres e Redis **não publicam portas** no host: ficam acessíveis só pela rede interna do Docker.
 4. Clique em **"Deploy"**.
 
 ---
 
 ## 🔒 Credenciais de Primeiro Acesso
 
-Assim que o container backend subir e conectar ao PostgreSQL pela primeira vez, ele semeará os dados essenciais automaticamente:
+Na primeira subida, se não existir nenhum administrador no banco, o backend cria um:
 
-- **E-mail:** `luis@email.com`
-- **Senha Inicial:** `admin123` (ou a definida em `INITIAL_USER_PASSWORD`)
+- **E-mail:** valor de `INITIAL_ADMIN_EMAIL` (padrão `luis@email.com`)
+- **Senha:** valor de `INITIAL_USER_PASSWORD`. Se ficar vazio, uma senha aleatória é gerada e exibida **uma única vez** nos logs do backend (procure por `Senha temporária gerada`).
 - **Perfil:** Administrador Geral (`ROLE_ADMIN`)
+
+Troque a senha no primeiro acesso. Os dados fictícios de demonstração **não** são criados em produção (só com `APP_SEED_ENABLED=true`, que apaga alunos e matrículas existentes).
 
 ---
 
@@ -121,4 +134,4 @@ Assim que o container backend subir e conectar ao PostgreSQL pela primeira vez, 
 - **Next.js Standalone:** Imagem final ultra-reduzida (~120MB) consumindo menos de 100MB de RAM.
 - **Java 21 Container Support:** Flags `-XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0` evitam estouro de memória (OOM) na VPS.
 - **Health Checks Automáticos:** `/api/health` no backend e `/` no frontend integrados com o Traefik do Easypanel para zero downtime.
-- **CORS Flexível:** Suporte a wildcard (`*`) e domínios personalizados via variável `CORS_ALLOWED_ORIGINS`.
+- **CORS Restrito:** apenas os domínios listados em `CORS_ALLOWED_ORIGINS` são aceitos; sem configuração, nenhuma origem externa passa.

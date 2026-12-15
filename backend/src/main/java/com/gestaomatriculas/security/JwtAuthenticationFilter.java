@@ -43,10 +43,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 return;
             }
 
-            String role = claims.get("role", String.class);
+            // O perfil vem do banco, não do token: rebaixar ou alterar o perfil de um
+            // usuário tem efeito imediato, e o claim "role" não é fonte de autorização.
+            var role = usuarioOpt.get().getRole();
 
             List<SimpleGrantedAuthority> authorities = (role != null)
-                    ? List.of(new SimpleGrantedAuthority(role))
+                    ? List.of(new SimpleGrantedAuthority(role.name()))
                     : Collections.emptyList();
 
             UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(

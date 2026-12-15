@@ -2,6 +2,7 @@ package com.gestaomatriculas.config;
 
 import com.gestaomatriculas.security.JwtAuthenticationFilter;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpMethod;
 import org.springframework.context.annotation.Bean;
@@ -25,6 +26,7 @@ import java.util.List;
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
+@Slf4j
 @RequiredArgsConstructor
 public class SecurityConfig {
 
@@ -47,24 +49,24 @@ public class SecurityConfig {
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
         
-        // Suporte a múltiplas origens ou wildcard no Easypanel/Nuvem
-        if (allowedOriginsConfig != null && !allowedOriginsConfig.trim().isEmpty()) {
-            if ("*".equals(allowedOriginsConfig.trim())) {
-                config.setAllowedOriginPatterns(List.of("*"));
-            } else {
-                List<String> origins = java.util.Arrays.stream(allowedOriginsConfig.split(","))
+        // Origens explícitas via CORS_ALLOWED_ORIGINS (separadas por vírgula).
+        // Sem configuração: nenhuma origem externa é aceita (fail-closed).
+        List<String> origins = allowedOriginsConfig == null ? List.of()
+                : java.util.Arrays.stream(allowedOriginsConfig.split(","))
                         .map(String::trim)
                         .filter(s -> !s.isEmpty())
                         .toList();
-                config.setAllowedOriginPatterns(origins);
-            }
-        } else {
-            config.setAllowedOriginPatterns(List.of("*"));
+        if (origins.isEmpty()) {
+            log.warn("[CORS] CORS_ALLOWED_ORIGINS não configurado: requisições de outros domínios serão bloqueadas.");
+        } else if (origins.contains("*")) {
+            log.warn("[CORS] CORS_ALLOWED_ORIGINS='*' aceita qualquer site. Use o domínio exato do frontend em produção.");
         }
+        config.setAllowedOriginPatterns(origins);
 
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("*"));
-        config.setAllowCredentials(true);
+        // A autenticação usa header Bearer (não cookies), então credenciais CORS não são necessárias.
+        config.setAllowCredentials(false);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", config);
