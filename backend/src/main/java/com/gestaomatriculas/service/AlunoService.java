@@ -326,6 +326,10 @@ public class AlunoService {
                 .pcd(dto.getPcd() != null ? dto.getPcd() : false)
                 .pcdDetalhe(dto.getPcdDetalhe())
                 .contatoEmergencia(dto.getContatoEmergencia())
+                .possuiProblemaSaude(dto.getPossuiProblemaSaude() != null ? dto.getPossuiProblemaSaude() : false)
+                .problemaSaudeDetalhe(dto.getProblemaSaudeDetalhe())
+                .usoMedicacao(dto.getUsoMedicacao() != null ? dto.getUsoMedicacao() : false)
+                .usoMedicacaoDetalhe(dto.getUsoMedicacaoDetalhe())
                 .consentimentoLgpd(dto.getConsentimentoLgpd() != null ? dto.getConsentimentoLgpd() : true)
                 .consentimentoLgpdDadosSensiveis(dto.getConsentimentoLgpdDadosSensiveis() != null ? dto.getConsentimentoLgpdDadosSensiveis() : true)
                 .dataConsentimentoLgpd(java.time.LocalDateTime.now())
@@ -374,11 +378,27 @@ public class AlunoService {
         if (dto.getCidade() != null) aluno.setCidade(dto.getCidade().trim());
         if (dto.getCep() != null) aluno.setCep(dto.getCep().trim());
         if (dto.getGenero() != null) aluno.setGenero(dto.getGenero().trim());
-        if (dto.getNeurodiverso() != null) aluno.setNeurodiverso(dto.getNeurodiverso());
+        if (dto.getNeurodiverso() != null) {
+            aluno.setNeurodiverso(dto.getNeurodiverso());
+            if (!Boolean.TRUE.equals(dto.getNeurodiverso())) aluno.setNeurodiversoDetalhe(null);
+        }
         if (dto.getNeurodiversoDetalhe() != null) aluno.setNeurodiversoDetalhe(dto.getNeurodiversoDetalhe().trim());
-        if (dto.getPcd() != null) aluno.setPcd(dto.getPcd());
+        if (dto.getPcd() != null) {
+            aluno.setPcd(dto.getPcd());
+            if (!Boolean.TRUE.equals(dto.getPcd())) aluno.setPcdDetalhe(null);
+        }
         if (dto.getPcdDetalhe() != null) aluno.setPcdDetalhe(dto.getPcdDetalhe().trim());
         if (dto.getContatoEmergencia() != null) aluno.setContatoEmergencia(dto.getContatoEmergencia().trim());
+        if (dto.getPossuiProblemaSaude() != null) {
+            aluno.setPossuiProblemaSaude(dto.getPossuiProblemaSaude());
+            if (!Boolean.TRUE.equals(dto.getPossuiProblemaSaude())) aluno.setProblemaSaudeDetalhe(null);
+        }
+        if (dto.getProblemaSaudeDetalhe() != null) aluno.setProblemaSaudeDetalhe(dto.getProblemaSaudeDetalhe().trim());
+        if (dto.getUsoMedicacao() != null) {
+            aluno.setUsoMedicacao(dto.getUsoMedicacao());
+            if (!Boolean.TRUE.equals(dto.getUsoMedicacao())) aluno.setUsoMedicacaoDetalhe(null);
+        }
+        if (dto.getUsoMedicacaoDetalhe() != null) aluno.setUsoMedicacaoDetalhe(dto.getUsoMedicacaoDetalhe().trim());
         if (dto.getConsentimentoUsoImagem() != null) aluno.setConsentimentoUsoImagem(dto.getConsentimentoUsoImagem());
         if (dto.getTermoPapelEntregue() != null) aluno.setTermoPapelEntregue(dto.getTermoPapelEntregue());
         if (dto.getConsentimentoLgpdDadosSensiveis() != null) aluno.setConsentimentoLgpdDadosSensiveis(dto.getConsentimentoLgpdDadosSensiveis());
@@ -483,7 +503,11 @@ public class AlunoService {
             if (dto.getNeurodiversoDetalhe() != null) existente.setNeurodiversoDetalhe(dto.getNeurodiversoDetalhe());
             if (dto.getPcd() != null) existente.setPcd(dto.getPcd());
             if (dto.getPcdDetalhe() != null) existente.setPcdDetalhe(dto.getPcdDetalhe());
-            if (dto.getContatoEmergencia() != null) existente.setContatoEmergencia(dto.getContatoEmergencia());
+            if (dto.getContatoEmergencia() != null && !dto.getContatoEmergencia().isBlank()) existente.setContatoEmergencia(dto.getContatoEmergencia());
+            if (dto.getPossuiProblemaSaude() != null) existente.setPossuiProblemaSaude(dto.getPossuiProblemaSaude());
+            if (dto.getProblemaSaudeDetalhe() != null) existente.setProblemaSaudeDetalhe(dto.getProblemaSaudeDetalhe());
+            if (dto.getUsoMedicacao() != null) existente.setUsoMedicacao(dto.getUsoMedicacao());
+            if (dto.getUsoMedicacaoDetalhe() != null) existente.setUsoMedicacaoDetalhe(dto.getUsoMedicacaoDetalhe());
             if (dto.getConsentimentoUsoImagem() != null) existente.setConsentimentoUsoImagem(dto.getConsentimentoUsoImagem());
             if (dto.getTermoPapelEntregue() != null) existente.setTermoPapelEntregue(dto.getTermoPapelEntregue());
             if (dto.getConsentimentoLgpdDadosSensiveis() != null) existente.setConsentimentoLgpdDadosSensiveis(dto.getConsentimentoLgpdDadosSensiveis());
@@ -518,6 +542,10 @@ public class AlunoService {
                     .pcd(dto.getPcd() != null ? dto.getPcd() : false)
                     .pcdDetalhe(dto.getPcdDetalhe())
                     .contatoEmergencia(dto.getContatoEmergencia())
+                    .possuiProblemaSaude(dto.getPossuiProblemaSaude() != null ? dto.getPossuiProblemaSaude() : false)
+                    .problemaSaudeDetalhe(dto.getProblemaSaudeDetalhe())
+                    .usoMedicacao(dto.getUsoMedicacao() != null ? dto.getUsoMedicacao() : false)
+                    .usoMedicacaoDetalhe(dto.getUsoMedicacaoDetalhe())
                     .consentimentoLgpd(true)
                     .consentimentoLgpdDadosSensiveis(dto.getConsentimentoLgpdDadosSensiveis() != null ? dto.getConsentimentoLgpdDadosSensiveis() : true)
                     .dataConsentimentoLgpd(java.time.LocalDateTime.now())
@@ -654,9 +682,13 @@ public class AlunoService {
                 .genero(aluno.getGenero())
                 .neurodiverso(aluno.getNeurodiverso())
                 .neurodiversoDetalhe(aluno.getNeurodiversoDetalhe())
-                .pcd(aluno.getPcd())
+                .pcd(Boolean.TRUE.equals(aluno.getPcd()))
                 .pcdDetalhe(aluno.getPcdDetalhe())
                 .contatoEmergencia(aluno.getContatoEmergencia())
+                .possuiProblemaSaude(Boolean.TRUE.equals(aluno.getPossuiProblemaSaude()))
+                .problemaSaudeDetalhe(aluno.getProblemaSaudeDetalhe())
+                .usoMedicacao(Boolean.TRUE.equals(aluno.getUsoMedicacao()))
+                .usoMedicacaoDetalhe(aluno.getUsoMedicacaoDetalhe())
                 .consentimentoLgpd(aluno.getConsentimentoLgpd())
                 .consentimentoLgpdDadosSensiveis(aluno.getConsentimentoLgpdDadosSensiveis())
                 .dataConsentimentoLgpd(aluno.getDataConsentimentoLgpd())

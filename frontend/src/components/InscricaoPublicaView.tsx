@@ -28,6 +28,23 @@ import {
   aplicarMascaraCep,
   buscarEnderecoPorCep,
 } from '@/lib/api';
+import {
+  SecaoSaudeEmergenciaInclusao,
+  SaudeEmergenciaInclusaoState,
+} from '@/components/SecaoSaudeEmergenciaInclusao';
+
+const SAUDE_INCLUSAO_INICIAL: SaudeEmergenciaInclusaoState = {
+  genero: '',
+  contatoEmergencia: '',
+  possuiProblemaSaude: false,
+  problemaSaudeDetalhe: '',
+  usoMedicacao: false,
+  usoMedicacaoDetalhe: '',
+  pcd: false,
+  pcdDetalhe: '',
+  neurodiverso: false,
+  neurodiversoDetalhe: '',
+};
 
 interface InscricaoPublicaViewProps {
   turmas: Turma[];
@@ -94,13 +111,8 @@ export function InscricaoPublicaView({
     }
   };
 
-  // Inclusão & Outras Perguntas
-  const [genero, setGenero] = useState('');
-  const [neurodiverso, setNeurodiverso] = useState(false);
-  const [neurodiversoDetalhe, setNeurodiversoDetalhe] = useState('');
-  const [pcd, setPcd] = useState(false);
-  const [pcdDetalhe, setPcdDetalhe] = useState('');
-  const [contatoEmergencia, setContatoEmergencia] = useState('');
+  // Saúde, Emergência & Inclusão
+  const [saudeInclusao, setSaudeInclusao] = useState<SaudeEmergenciaInclusaoState>(SAUDE_INCLUSAO_INICIAL);
 
   // Menores
   const [responsavelNome, setResponsavelNome] = useState('');
@@ -164,12 +176,16 @@ export function InscricaoPublicaView({
         bairro: bairro.trim() || undefined,
         cidade: cidade.trim() || undefined,
         cep: cep.trim() || undefined,
-        genero: genero.trim() || undefined,
-        neurodiverso,
-        neurodiversoDetalhe: neurodiverso ? (neurodiversoDetalhe.trim() || undefined) : undefined,
-        pcd,
-        pcdDetalhe: pcd ? (pcdDetalhe.trim() || undefined) : undefined,
-        contatoEmergencia: contatoEmergencia.trim() || undefined,
+        genero: saudeInclusao.genero.trim() || undefined,
+        neurodiverso: saudeInclusao.neurodiverso,
+        neurodiversoDetalhe: saudeInclusao.neurodiverso ? (saudeInclusao.neurodiversoDetalhe.trim() || undefined) : undefined,
+        pcd: saudeInclusao.pcd,
+        pcdDetalhe: saudeInclusao.pcd ? (saudeInclusao.pcdDetalhe.trim() || undefined) : undefined,
+        contatoEmergencia: saudeInclusao.contatoEmergencia.trim() || undefined,
+        possuiProblemaSaude: saudeInclusao.possuiProblemaSaude,
+        problemaSaudeDetalhe: saudeInclusao.possuiProblemaSaude ? (saudeInclusao.problemaSaudeDetalhe.trim() || undefined) : undefined,
+        usoMedicacao: saudeInclusao.usoMedicacao,
+        usoMedicacaoDetalhe: saudeInclusao.usoMedicacao ? (saudeInclusao.usoMedicacaoDetalhe.trim() || undefined) : undefined,
         consentimentoLgpd: true,
         consentimentoUsoImagem: aceiteUsoImagem,
         termoPapelEntregue: true,
@@ -207,12 +223,7 @@ export function InscricaoPublicaView({
             setCep('');
             setBairro('');
             setCidade('Santo André');
-            setGenero('');
-            setNeurodiverso(false);
-            setNeurodiversoDetalhe('');
-            setPcd(false);
-            setPcdDetalhe('');
-            setContatoEmergencia('');
+            setSaudeInclusao(SAUDE_INCLUSAO_INICIAL);
             setResponsavelNome('');
             setResponsavelCpf('');
             setResponsavelTelefone('');
@@ -579,90 +590,16 @@ export function InscricaoPublicaView({
           </div>
         </div>
 
-        {/* SEÇÃO: INCLUSÃO, ACESSIBILIDADE & CONTATO DE EMERGÊNCIA */}
-        <div className="bg-white dark:bg-[#121214] rounded-3xl p-6 sm:p-8 border border-slate-200/90 dark:border-slate-800/90 shadow-sm space-y-4">
-          <div className="flex items-center space-x-2 text-slate-900 dark:text-white font-bold text-sm">
-            <HeartHandshake className="w-5 h-5 text-violet-600 dark:text-violet-400" />
-            <span>Inclusão, Acessibilidade & Contato de Emergência</span>
-          </div>
+        {/* SEÇÃO: SAÚDE, EMERGÊNCIA & ACESSIBILIDADE */}
+        <div className="bg-white dark:bg-[#121214] rounded-3xl p-6 sm:p-8 border border-slate-200/90 dark:border-slate-800/90 shadow-sm space-y-3">
           <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-            Informações utilizadas pela coordenação pedagógica para garantir acolhimento inclusivo e contato imediato em emergências.
+            Informações utilizadas pela coordenação pedagógica para garantir acolhimento inclusivo, segurança médica e contato imediato em emergências.
           </p>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-            <div>
-              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Identidade de Gênero</label>
-              <select
-                value={genero}
-                onChange={(e) => setGenero(e.target.value)}
-                className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-indigo-500 dark:focus:ring-indigo-400 transition"
-              >
-                <option value="">Selecione...</option>
-                <option value="Feminino">Feminino</option>
-                <option value="Masculino">Masculino</option>
-                <option value="Não-binário">Não-binário</option>
-                <option value="Travesti / Mulher Trans">Travesti / Mulher Trans</option>
-                <option value="Homem Trans">Homem Trans</option>
-                <option value="Outro">Outro</option>
-                <option value="Prefiro não informar">Prefiro não informar</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Contato de Emergência</label>
-              <input
-                type="text"
-                placeholder="Ex: Maria (Avó) - (11) 97777-6666"
-                value={contatoEmergencia}
-                onChange={(e) => setContatoEmergencia(e.target.value)}
-                className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-indigo-500 dark:focus:ring-indigo-400 transition"
-              />
-            </div>
-
-            {/* Neurodiversidade */}
-            <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 space-y-2">
-              <label className="flex items-center space-x-2.5 cursor-pointer font-bold text-slate-800 dark:text-slate-200">
-                <input
-                  type="checkbox"
-                  checked={neurodiverso}
-                  onChange={(e) => setNeurodiverso(e.target.checked)}
-                  className="w-4 h-4 rounded text-violet-600 focus:ring-violet-500"
-                />
-                <span>Pessoa Neurodiversa? (ex: Autismo, TDAH, Dislexia)</span>
-              </label>
-              {neurodiverso && (
-                <input
-                  type="text"
-                  placeholder="Especifique para apoio pedagógico (ex: TEA nível 1, TDAH)"
-                  value={neurodiversoDetalhe}
-                  onChange={(e) => setNeurodiversoDetalhe(e.target.value)}
-                  className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-xs text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:ring-2 focus:ring-violet-500 transition"
-                />
-              )}
-            </div>
-
-            {/* PCD */}
-            <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 space-y-2">
-              <label className="flex items-center space-x-2.5 cursor-pointer font-bold text-slate-800 dark:text-slate-200">
-                <input
-                  type="checkbox"
-                  checked={pcd}
-                  onChange={(e) => setPcd(e.target.checked)}
-                  className="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500"
-                />
-                <span>Pessoa com Deficiência (PCD)?</span>
-              </label>
-              {pcd && (
-                <input
-                  type="text"
-                  placeholder="Especifique a deficiência e necessidades de acessibilidade"
-                  value={pcdDetalhe}
-                  onChange={(e) => setPcdDetalhe(e.target.value)}
-                  className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-xs text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:ring-2 focus:ring-emerald-500 transition"
-                />
-              )}
-            </div>
-          </div>
+          <SecaoSaudeEmergenciaInclusao
+            idPrefix="inscricao-publica"
+            value={saudeInclusao}
+            onChange={(patch) => setSaudeInclusao((prev) => ({ ...prev, ...patch }))}
+          />
         </div>
 
         {/* SEÇÃO 3: TERMOS DE PROTEÇÃO DE DADOS (LGPD) */}

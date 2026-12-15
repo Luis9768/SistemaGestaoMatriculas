@@ -84,6 +84,20 @@ public class Aluno {
     @Column(name = "contato_emergencia")
     private String contatoEmergencia;
 
+    @Column(name = "possui_problema_saude")
+    @Builder.Default
+    private Boolean possuiProblemaSaude = false;
+
+    @Column(name = "problema_saude_detalhe", length = 1000)
+    private String problemaSaudeDetalhe;
+
+    @Column(name = "uso_medicacao")
+    @Builder.Default
+    private Boolean usoMedicacao = false;
+
+    @Column(name = "uso_medicacao_detalhe", length = 1000)
+    private String usoMedicacaoDetalhe;
+
     @Column(name = "consentimento_lgpd")
     @Builder.Default
     private Boolean consentimentoLgpd = true;

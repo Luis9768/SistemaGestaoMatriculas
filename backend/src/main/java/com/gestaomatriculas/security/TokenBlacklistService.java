@@ -2,6 +2,7 @@ package com.gestaomatriculas.security;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 
@@ -13,7 +14,8 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Serviço de revogação/invalidação de Tokens JWT no Logout (Token Blacklist).
- * Opera com Redis distribuído se disponível ou fallback transparente para memória RAM.
+ * Opera com Redis distribuído apenas quando spring.cache.type=redis;
+ * caso contrário utiliza diretamente cache em memória RAM sem timeouts de rede.
  */
 @Slf4j
 @Service
@@ -24,8 +26,15 @@ public class TokenBlacklistService {
     private final StringRedisTemplate redisTemplate;
 
     @Autowired
-    public TokenBlacklistService(Optional<StringRedisTemplate> redisTemplate) {
-        this.redisTemplate = redisTemplate.orElse(null);
+    public TokenBlacklistService(
+            Optional<StringRedisTemplate> redisTemplate,
+            @Value("${spring.cache.type:redis}") String cacheType) {
+        if ("redis".equalsIgnoreCase(cacheType)) {
+            this.redisTemplate = redisTemplate.orElse(null);
+        } else {
+            this.redisTemplate = null;
+            log.info("[TOKEN BLACKLIST] Modo '{}' ativo: utilizando blacklist em memória local (sem Redis).", cacheType);
+        }
     }
 
     public void revogarToken(String token, Date expiracao) {

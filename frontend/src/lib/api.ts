@@ -1,4 +1,4 @@
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api';
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || '/api';
 
 export interface Escola {
   id: number;
@@ -171,6 +171,10 @@ export interface Aluno {
   pcd?: boolean;
   pcdDetalhe?: string;
   contatoEmergencia?: string;
+  possuiProblemaSaude?: boolean;
+  problemaSaudeDetalhe?: string;
+  usoMedicacao?: boolean;
+  usoMedicacaoDetalhe?: string;
   consentimentoLgpd?: boolean;
   consentimentoLgpdDadosSensiveis?: boolean;
   dataConsentimentoLgpd?: string;
@@ -531,6 +535,10 @@ export interface InscricaoExternaPayload {
   pcd?: boolean;
   pcdDetalhe?: string;
   contatoEmergencia?: string;
+  possuiProblemaSaude?: boolean;
+  problemaSaudeDetalhe?: string;
+  usoMedicacao?: boolean;
+  usoMedicacaoDetalhe?: string;
   turmaId: number;
   canalOrigem: 'PRESENCIAL' | 'FORMS' | 'SITE' | 'PLANILHA' | 'CULTURA_AZ';
   observacoes?: string;

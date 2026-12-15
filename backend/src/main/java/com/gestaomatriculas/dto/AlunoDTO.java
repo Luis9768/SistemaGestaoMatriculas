@@ -41,6 +41,10 @@ public class AlunoDTO {
     private Boolean pcd;
     private String pcdDetalhe;
     private String contatoEmergencia;
+    private Boolean possuiProblemaSaude;
+    private String problemaSaudeDetalhe;
+    private Boolean usoMedicacao;
+    private String usoMedicacaoDetalhe;
 
     private Boolean consentimentoLgpd;
     private Boolean consentimentoLgpdDadosSensiveis;

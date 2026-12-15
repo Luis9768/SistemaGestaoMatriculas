@@ -32,6 +32,23 @@ import {
   buscarEnderecoPorCep,
 } from '@/lib/api';
 import { getSchoolThemeColors } from '@/lib/escolaUtils';
+import {
+  SecaoSaudeEmergenciaInclusao,
+  SaudeEmergenciaInclusaoState,
+} from '@/components/SecaoSaudeEmergenciaInclusao';
+
+const SAUDE_INCLUSAO_INICIAL: SaudeEmergenciaInclusaoState = {
+  genero: '',
+  contatoEmergencia: '',
+  possuiProblemaSaude: false,
+  problemaSaudeDetalhe: '',
+  usoMedicacao: false,
+  usoMedicacaoDetalhe: '',
+  pcd: false,
+  pcdDetalhe: '',
+  neurodiverso: false,
+  neurodiversoDetalhe: '',
+};
 
 interface ModalMatricularTurmaProps {
   isOpen: boolean;
@@ -103,13 +120,8 @@ export function ModalMatricularTurma({
     }
   };
 
-  // Inclusão & Acessibilidade
-  const [genero, setGenero] = useState('');
-  const [neurodiverso, setNeurodiverso] = useState(false);
-  const [neurodiversoDetalhe, setNeurodiversoDetalhe] = useState('');
-  const [pcd, setPcd] = useState(false);
-  const [pcdDetalhe, setPcdDetalhe] = useState('');
-  const [contatoEmergencia, setContatoEmergencia] = useState('');
+  // Saúde, Emergência & Inclusão
+  const [saudeInclusao, setSaudeInclusao] = useState<SaudeEmergenciaInclusaoState>(SAUDE_INCLUSAO_INICIAL);
 
   // Menor de idade
   const [responsavelNome, setResponsavelNome] = useState('');
@@ -175,12 +187,7 @@ export function ModalMatricularTurma({
     setComplemento('');
     setBairro('');
     setCidade('Santo André');
-    setGenero('');
-    setNeurodiverso(false);
-    setNeurodiversoDetalhe('');
-    setPcd(false);
-    setPcdDetalhe('');
-    setContatoEmergencia('');
+    setSaudeInclusao(SAUDE_INCLUSAO_INICIAL);
     setResponsavelNome('');
     setResponsavelCpf('');
     setResponsavelTelefone('');
@@ -280,16 +287,21 @@ export function ModalMatricularTurma({
         complemento: complemento.trim() || undefined,
         bairro: bairro.trim() || undefined,
         cidade: cidade.trim() || undefined,
-        genero: genero || undefined,
-        neurodiverso,
-        neurodiversoDetalhe: neurodiverso ? neurodiversoDetalhe.trim() : undefined,
-        pcd,
-        pcdDetalhe: pcd ? pcdDetalhe.trim() : undefined,
-        contatoEmergencia: contatoEmergencia.trim() || undefined,
+        genero: saudeInclusao.genero || undefined,
+        neurodiverso: saudeInclusao.neurodiverso,
+        neurodiversoDetalhe: saudeInclusao.neurodiverso ? saudeInclusao.neurodiversoDetalhe.trim() || undefined : undefined,
+        pcd: saudeInclusao.pcd,
+        pcdDetalhe: saudeInclusao.pcd ? saudeInclusao.pcdDetalhe.trim() || undefined : undefined,
+        contatoEmergencia: saudeInclusao.contatoEmergencia.trim() || undefined,
+        possuiProblemaSaude: saudeInclusao.possuiProblemaSaude,
+        problemaSaudeDetalhe: saudeInclusao.possuiProblemaSaude ? saudeInclusao.problemaSaudeDetalhe.trim() || undefined : undefined,
+        usoMedicacao: saudeInclusao.usoMedicacao,
+        usoMedicacaoDetalhe: saudeInclusao.usoMedicacao ? saudeInclusao.usoMedicacaoDetalhe.trim() || undefined : undefined,
         responsavelNome: isMenor ? responsavelNome.trim() : undefined,
         responsavelCpf: isMenor ? responsavelCpf.trim() : undefined,
         responsavelTelefone: isMenor ? responsavelTelefone.trim() : undefined,
         responsavelEmail: isMenor ? responsavelEmail.trim() : undefined,
+        responsavelParentesco: isMenor ? responsavelParentesco : undefined,
         consentimentoLgpd: true,
         consentimentoLgpdDadosSensiveis: true,
         consentimentoUsoImagem: false,
@@ -841,6 +853,13 @@ export function ModalMatricularTurma({
                   </div>
                 </div>
               </div>
+
+              {/* SAÚDE, EMERGÊNCIA & ACESSIBILIDADE */}
+              <SecaoSaudeEmergenciaInclusao
+                idPrefix="matricular-turma"
+                value={saudeInclusao}
+                onChange={(patch) => setSaudeInclusao((prev) => ({ ...prev, ...patch }))}
+              />
 
               {/* CONFORMIDADE LGPD */}
               <div className="pt-2">

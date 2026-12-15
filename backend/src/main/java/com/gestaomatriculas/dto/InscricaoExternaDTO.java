@@ -48,6 +48,10 @@ public class InscricaoExternaDTO {
     private Boolean pcd;
     private String pcdDetalhe;
     private String contatoEmergencia;
+    private Boolean possuiProblemaSaude;
+    private String problemaSaudeDetalhe;
+    private Boolean usoMedicacao;
+    private String usoMedicacaoDetalhe;
 
     @NotNull(message = "O ID da turma é obrigatório")
     private Long turmaId;

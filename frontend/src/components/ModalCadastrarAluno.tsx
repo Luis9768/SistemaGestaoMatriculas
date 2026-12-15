@@ -28,6 +28,23 @@ import {
   aplicarMascaraCep,
   buscarEnderecoPorCep,
 } from '@/lib/api';
+import {
+  SecaoSaudeEmergenciaInclusao,
+  SaudeEmergenciaInclusaoState,
+} from '@/components/SecaoSaudeEmergenciaInclusao';
+
+const SAUDE_INCLUSAO_INICIAL: SaudeEmergenciaInclusaoState = {
+  genero: '',
+  contatoEmergencia: '',
+  possuiProblemaSaude: false,
+  problemaSaudeDetalhe: '',
+  usoMedicacao: false,
+  usoMedicacaoDetalhe: '',
+  pcd: false,
+  pcdDetalhe: '',
+  neurodiverso: false,
+  neurodiversoDetalhe: '',
+};
 
 interface ModalCadastrarAlunoProps {
   isOpen: boolean;
@@ -75,13 +92,8 @@ export function ModalCadastrarAluno({
     }
   };
 
-  // Inclusão & Acessibilidade
-  const [genero, setGenero] = useState('');
-  const [neurodiverso, setNeurodiverso] = useState(false);
-  const [neurodiversoDetalhe, setNeurodiversoDetalhe] = useState('');
-  const [pcd, setPcd] = useState(false);
-  const [pcdDetalhe, setPcdDetalhe] = useState('');
-  const [contatoEmergencia, setContatoEmergencia] = useState('');
+  // Saúde, Emergência & Inclusão
+  const [saudeInclusao, setSaudeInclusao] = useState<SaudeEmergenciaInclusaoState>(SAUDE_INCLUSAO_INICIAL);
 
   // Responsável Legal (para menores de idade)
   const [responsavelNome, setResponsavelNome] = useState('');
@@ -117,12 +129,7 @@ export function ModalCadastrarAluno({
     setComplemento('');
     setBairro('');
     setCidade('Santo André');
-    setGenero('');
-    setNeurodiverso(false);
-    setNeurodiversoDetalhe('');
-    setPcd(false);
-    setPcdDetalhe('');
-    setContatoEmergencia('');
+    setSaudeInclusao(SAUDE_INCLUSAO_INICIAL);
     setResponsavelNome('');
     setResponsavelCpf('');
     setResponsavelTelefone('');
@@ -152,8 +159,14 @@ export function ModalCadastrarAluno({
       }
     }
 
-    if ((pcd || neurodiverso) && !aceiteLgpdSensiveis) {
-      setErro('Para cadastrar informações de PCD ou Neurodiversidade, é obrigatório consentir com o tratamento de dados de acessibilidade (Art. 11 da LGPD).');
+    const temDadoSensivel =
+      saudeInclusao.pcd ||
+      saudeInclusao.neurodiverso ||
+      saudeInclusao.possuiProblemaSaude ||
+      saudeInclusao.usoMedicacao;
+
+    if (temDadoSensivel && !aceiteLgpdSensiveis) {
+      setErro('Para cadastrar informações de saúde, PCD ou neurodiversidade, é obrigatório consentir com o tratamento de dados sensíveis (Art. 11 da LGPD).');
       return;
     }
 
@@ -173,12 +186,16 @@ export function ModalCadastrarAluno({
         bairro: bairro.trim() || undefined,
         cidade: cidade.trim() || undefined,
         cep: cep.trim() || undefined,
-        genero: genero.trim() || undefined,
-        neurodiverso,
-        neurodiversoDetalhe: neurodiverso ? neurodiversoDetalhe.trim() || undefined : undefined,
-        pcd,
-        pcdDetalhe: pcd ? pcdDetalhe.trim() || undefined : undefined,
-        contatoEmergencia: contatoEmergencia.trim() || undefined,
+        genero: saudeInclusao.genero.trim() || undefined,
+        neurodiverso: saudeInclusao.neurodiverso,
+        neurodiversoDetalhe: saudeInclusao.neurodiverso ? saudeInclusao.neurodiversoDetalhe.trim() || undefined : undefined,
+        pcd: saudeInclusao.pcd,
+        pcdDetalhe: saudeInclusao.pcd ? saudeInclusao.pcdDetalhe.trim() || undefined : undefined,
+        contatoEmergencia: saudeInclusao.contatoEmergencia.trim() || undefined,
+        possuiProblemaSaude: saudeInclusao.possuiProblemaSaude,
+        problemaSaudeDetalhe: saudeInclusao.possuiProblemaSaude ? saudeInclusao.problemaSaudeDetalhe.trim() || undefined : undefined,
+        usoMedicacao: saudeInclusao.usoMedicacao,
+        usoMedicacaoDetalhe: saudeInclusao.usoMedicacao ? saudeInclusao.usoMedicacaoDetalhe.trim() || undefined : undefined,
         responsavel: isMenor
           ? {
               nome: responsavelNome.trim(),
@@ -457,95 +474,12 @@ export function ModalCadastrarAluno({
                 </div>
               </div>
 
-              {/* Inclusão & Acessibilidade */}
-              <div className="space-y-4 pt-2 border-t border-slate-200 dark:border-slate-800">
-                <div className="flex items-center space-x-2 text-slate-900 dark:text-white font-bold text-sm">
-                  <HeartHandshake className="w-4 h-4 text-violet-600 dark:text-violet-400" />
-                  <span>Inclusão, Acessibilidade & Emergência</span>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                      Identidade de Gênero
-                    </label>
-                    <select
-                      value={genero}
-                      onChange={(e) => setGenero(e.target.value)}
-                      className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-violet-500 dark:text-white"
-                    >
-                      <option value="">Selecione ou deixe em branco</option>
-                      <option value="Mulher Cisgênero">Mulher Cisgênero</option>
-                      <option value="Homem Cisgênero">Homem Cisgênero</option>
-                      <option value="Mulher Transgênero / Travesti">Mulher Transgênero / Travesti</option>
-                      <option value="Homem Transgênero">Homem Transgênero</option>
-                      <option value="Pessoa Não-Binária">Pessoa Não-Binária</option>
-                      <option value="Outro">Outro</option>
-                      <option value="Prefiro não informar">Prefiro não informar</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                      Contato de Emergência
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="Ex: Carlos (Irmão) - (11) 97777-6666"
-                      value={contatoEmergencia}
-                      onChange={(e) => setContatoEmergencia(e.target.value)}
-                      className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-violet-500 dark:text-white"
-                    />
-                  </div>
-
-                  {/* Toggles de Acessibilidade */}
-                  <div className="sm:col-span-2 p-3 bg-violet-50/60 dark:bg-violet-950/20 border border-violet-200/60 dark:border-violet-800/40 rounded-xl space-y-3">
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="checkbox"
-                        id="check-pcd"
-                        checked={pcd}
-                        onChange={(e) => setPcd(e.target.checked)}
-                        className="rounded text-violet-600 focus:ring-violet-500"
-                      />
-                      <label htmlFor="check-pcd" className="font-semibold text-slate-800 dark:text-slate-200 cursor-pointer">
-                        Estudante com Deficiência (PCD)
-                      </label>
-                    </div>
-                    {pcd && (
-                      <input
-                        type="text"
-                        placeholder="Especifique a deficiência para adaptação pedagógica (ex: auditiva, visual, física)"
-                        value={pcdDetalhe}
-                        onChange={(e) => setPcdDetalhe(e.target.value)}
-                        className="w-full px-3 py-1.5 bg-white dark:bg-slate-900 border border-violet-300 dark:border-violet-700 rounded-lg text-xs"
-                      />
-                    )}
-
-                    <div className="flex items-center gap-2 pt-2 border-t border-violet-200/50 dark:border-violet-800/30">
-                      <input
-                        type="checkbox"
-                        id="check-neuro"
-                        checked={neurodiverso}
-                        onChange={(e) => setNeurodiverso(e.target.checked)}
-                        className="rounded text-violet-600 focus:ring-violet-500"
-                      />
-                      <label htmlFor="check-neuro" className="font-semibold text-slate-800 dark:text-slate-200 cursor-pointer">
-                        Estudante Neurodivergente
-                      </label>
-                    </div>
-                    {neurodiverso && (
-                      <input
-                        type="text"
-                        placeholder="Especifique (ex: TEA - Espectro Autista, TDAH, Dislexia, Altas Habilidades)"
-                        value={neurodiversoDetalhe}
-                        onChange={(e) => setNeurodiversoDetalhe(e.target.value)}
-                        className="w-full px-3 py-1.5 bg-white dark:bg-slate-900 border border-violet-300 dark:border-violet-700 rounded-lg text-xs"
-                      />
-                    )}
-                  </div>
-                </div>
-              </div>
+              {/* Saúde, Emergência & Acessibilidade */}
+              <SecaoSaudeEmergenciaInclusao
+                idPrefix="cadastrar-aluno"
+                value={saudeInclusao}
+                onChange={(patch) => setSaudeInclusao((prev) => ({ ...prev, ...patch }))}
+              />
 
               {/* Seção Condicional: Responsável Legal para Menores de Idade */}
               {isMenor && (
@@ -654,7 +588,7 @@ export function ModalCadastrarAluno({
                     </label>
                   </div>
 
-                  {(pcd || neurodiverso) && (
+                  {(saudeInclusao.pcd || saudeInclusao.neurodiverso || saudeInclusao.possuiProblemaSaude || saudeInclusao.usoMedicacao) && (
                     <div className="flex items-start space-x-2.5 pt-2 border-t border-slate-200 dark:border-slate-700/60">
                       <input
                         type="checkbox"
