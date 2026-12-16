@@ -34,7 +34,7 @@ import {
   ChevronDown,
   ChevronUp,
 } from 'lucide-react';
-import { motion } from 'motion/react';
+import { AnelMeta, MetricKpiCard, MiniBarras, MiniPlateia, RadarBuscaAtiva } from './dashboard/KpiCards';
 import {
   PieChart,
   Pie,
@@ -57,16 +57,6 @@ interface DashboardAnalyticsProps {
   usuarioLogado?: LoginResponse | null;
   onOpenLogin?: () => void;
 }
-
-/* ─── Motion Variants (Shadcn BI Snappy Timing) ──────── */
-const cardVariants = {
-  hidden: { opacity: 0, y: 8 },
-  visible: (i: number) => ({
-    opacity: 1,
-    y: 0,
-    transition: { delay: i * 0.04, duration: 0.22, ease: 'easeOut' as const },
-  }),
-};
 
 /* ─── Recharts Tooltips ──────────────────────────────── */
 function CustomTooltipPie({ active, payload }: any) {
@@ -106,103 +96,6 @@ function CustomTooltipBar({ active, payload, label }: any) {
   );
 }
 
-/* ─── Card de indicador (KPI) ───────────────────────────
- * Estrutura fixa em todos os cards para que números e rodapés fiquem alinhados:
- * rótulo em uma linha, valor grande, status opcional e rodapé preso à base.
- */
-type StatusKpi = 'positive' | 'warning' | 'neutral' | 'danger';
-
-const CLASSES_STATUS: Record<StatusKpi, { texto: string; ponto: string }> = {
-  positive: { texto: 'text-emerald-700 dark:text-emerald-400', ponto: 'bg-emerald-500' },
-  warning: { texto: 'text-amber-700 dark:text-amber-400', ponto: 'bg-amber-500' },
-  danger: { texto: 'text-rose-700 dark:text-rose-400', ponto: 'bg-rose-500' },
-  neutral: { texto: 'text-slate-600 dark:text-zinc-400', ponto: 'bg-slate-400 dark:bg-zinc-500' },
-};
-
-function MetricKpiCard({
-  index,
-  title,
-  value,
-  status,
-  statusType = 'neutral',
-  subtitle,
-  icon: Icon,
-  iconColor,
-  progressBar,
-  progressColor,
-  progressMeta,
-}: {
-  index: number;
-  title: string;
-  value: string | number;
-  status?: string;
-  statusType?: StatusKpi;
-  subtitle: string;
-  icon: React.ComponentType<{ className?: string }>;
-  iconColor: string;
-  progressBar?: number;
-  progressColor?: string;
-  /** Marca a meta (0–100) sobre a barra de progresso. */
-  progressMeta?: number;
-}) {
-  const classesStatus = CLASSES_STATUS[statusType];
-  const progresso = typeof progressBar === 'number' ? Math.min(100, Math.max(0, progressBar)) : null;
-
-  return (
-    <motion.div
-      custom={index}
-      variants={cardVariants}
-      initial="hidden"
-      animate="visible"
-      className="h-full min-w-0 bg-white dark:bg-[#121214] rounded-2xl border border-slate-200/90 dark:border-[#27272a] p-5 shadow-xs flex flex-col"
-    >
-      <div className="flex items-center gap-2 min-w-0">
-        <Icon className={`w-4 h-4 shrink-0 ${iconColor}`} aria-hidden="true" />
-        <h3 className="text-sm font-medium text-slate-600 dark:text-zinc-400 truncate" title={title}>
-          {title}
-        </h3>
-      </div>
-
-      <p className="mt-3 font-display text-4xl font-bold tracking-tight tabular-nums leading-none text-slate-900 dark:text-white">
-        {value}
-      </p>
-
-      {status && (
-        <p className={`mt-2.5 flex items-center gap-1.5 text-sm font-medium ${classesStatus.texto}`}>
-          <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${classesStatus.ponto}`} aria-hidden="true" />
-          {status}
-        </p>
-      )}
-
-      <div className="mt-auto pt-4">
-        {progresso !== null && (
-          <div
-            role="progressbar"
-            aria-label={title}
-            aria-valuenow={progresso}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            className="relative mb-3 h-1.5 w-full rounded-full bg-slate-100 dark:bg-zinc-800"
-          >
-            <div
-              className={`${progressColor || 'bg-indigo-600 dark:bg-indigo-500'} h-full rounded-full transition-[width] duration-500`}
-              style={{ width: `${progresso}%` }}
-            />
-            {typeof progressMeta === 'number' && (
-              <span
-                className="absolute -top-1 h-3.5 w-0.5 rounded-full bg-slate-400 dark:bg-zinc-500"
-                style={{ left: `${progressMeta}%` }}
-                aria-hidden="true"
-              />
-            )}
-          </div>
-        )}
-        <p className="text-sm leading-snug text-slate-500 dark:text-zinc-500">{subtitle}</p>
-      </div>
-    </motion.div>
-  );
-}
-
 export function DashboardAnalytics({
   escolaId,
   turmas,
@@ -231,7 +124,11 @@ export function DashboardAnalytics({
   // Valores derivados usados nos cards de indicadores
   const assiduidade = turmaDashboard?.taxaAssiduidadeTurma ?? 0;
   const vagasLivres = stats ? Math.max(0, stats.totalVagas - stats.vagasOcupadas) : 0;
-  const alunosEmRisco = (stats?.totalEvasoes ?? 0) + (turmaDashboard?.alunosEmRiscoFaltas ?? 0);
+  const alunosComFaltas = turmaDashboard?.alunosEmRiscoFaltas ?? 0;
+  const alunosEmRisco = (stats?.totalEvasoes ?? 0) + alunosComFaltas;
+  const matriculasPorCurso = [...(stats?.cursosStats ?? [])]
+    .sort((x, y) => y.totalMatriculas - x.totalMatriculas)
+    .map((c) => ({ rotulo: c.cursoNome, valor: c.totalMatriculas }));
 
   // Filtro de turmas na tabela da unidade
   const [buscaTurmaTabela, setBuscaTurmaTabela] = useState('');
@@ -435,7 +332,7 @@ export function DashboardAnalytics({
       {stats && (
         <div className="@container">
           <div className="grid grid-cols-1 @lg:grid-cols-2 @4xl:grid-cols-4 gap-4">
-            {/* Card 1: Matrículas ativas */}
+            {/* Card 1: Matrículas ativas, com as matrículas por curso */}
             <MetricKpiCard
               index={0}
               title="Matrículas ativas"
@@ -443,35 +340,37 @@ export function DashboardAnalytics({
               subtitle={`Em ${stats.totalTurmas} ${stats.totalTurmas === 1 ? 'turma aberta' : 'turmas abertas'} na unidade`}
               icon={GraduationCap}
               iconColor={activeSchoolTheme.accentText}
+              grafico={<MiniBarras dados={matriculasPorCurso} cor={activeSchoolTheme.primaryHex} />}
             />
 
             {/* Card 2: Assiduidade, comparada à meta de 75% */}
             <MetricKpiCard
               index={1}
               title="Assiduidade"
-              value={assiduidade > 0 ? `${assiduidade}%` : '—'}
+              value={assiduidade > 0 ? assiduidade : null}
+              casasDecimais={Number.isInteger(assiduidade) ? 0 : 1}
+              sufixo="%"
               status={assiduidade > 0 ? (assiduidade >= 75 ? 'Acima da meta' : 'Abaixo da meta') : 'Sem chamadas registradas'}
               statusType={assiduidade > 0 ? (assiduidade >= 75 ? 'positive' : 'danger') : 'neutral'}
               subtitle="Meta de 75% de presença nas chamadas"
               icon={Activity}
               iconColor="text-blue-600 dark:text-blue-400"
-              progressBar={assiduidade > 0 ? assiduidade : undefined}
-              progressColor={assiduidade >= 75 ? 'bg-emerald-500' : 'bg-rose-500'}
-              progressMeta={75}
+              grafico={assiduidade > 0 ? <AnelMeta valor={assiduidade} meta={75} /> : undefined}
             />
 
-            {/* Card 3: Ocupação das vagas */}
+            {/* Card 3: Ocupação das vagas, como uma plateia */}
             <MetricKpiCard
               index={2}
               title="Ocupação das vagas"
-              value={`${stats.taxaOcupacaoVagas}%`}
+              value={stats.taxaOcupacaoVagas}
+              casasDecimais={Number.isInteger(stats.taxaOcupacaoVagas) ? 0 : 1}
+              sufixo="%"
               status={`${vagasLivres} ${vagasLivres === 1 ? 'vaga livre' : 'vagas livres'}`}
               statusType="neutral"
               subtitle={`${stats.vagasOcupadas} de ${stats.totalVagas} vagas ocupadas`}
               icon={Layers}
               iconColor={activeSchoolTheme.accentText}
-              progressBar={stats.taxaOcupacaoVagas}
-              progressColor={activeSchoolTheme.progressBar}
+              grafico={<MiniPlateia taxa={stats.taxaOcupacaoVagas} cor={activeSchoolTheme.primaryHex} />}
             />
 
             {/* Card 4: Alunos em risco de evasão (busca ativa) */}
@@ -481,9 +380,11 @@ export function DashboardAnalytics({
               value={alunosEmRisco}
               status={alunosEmRisco > 0 ? 'Fazer busca ativa' : 'Nenhum aluno em risco'}
               statusType={alunosEmRisco > 0 ? 'warning' : 'positive'}
-              subtitle="Alunos com 2 ou mais faltas ou desligados"
+              pulsar={alunosEmRisco > 0}
+              subtitle={`${stats.totalEvasoes} ${stats.totalEvasoes === 1 ? 'desligado' : 'desligados'} e ${alunosComFaltas} com 2 ou mais faltas`}
               icon={AlertTriangle}
               iconColor="text-amber-600 dark:text-amber-400"
+              grafico={<RadarBuscaAtiva total={alunosEmRisco} />}
             />
           </div>
         </div>
