@@ -1,0 +1,23 @@
+# ==============================================================================
+# Ajustes APENAS para desenvolvimento local.
+#
+# O Docker Compose carrega este arquivo automaticamente junto com o
+# docker-compose.yml. Ele reabre as portas do PostgreSQL e do Redis somente em
+# 127.0.0.1 (loopback): ficam acessíveis pelo backend rodando na sua máquina
+# (perfil dev) e por ferramentas como DBeaver, mas NÃO pela rede/internet.
+#
+# Em servidor/produção, não é necessário (nem recomendado) usar este arquivo.
+# Para ignorá-lo: docker compose -f docker-compose.yml up -d
+#
+# Senhas: o docker-compose.yml exige POSTGRES_PASSWORD, REDIS_PASSWORD etc.
+# O script scripts/iniciar-banco.ps1 (ou .bat) define valores de dev
+# automaticamente quando eles não estão no ambiente nem no .env.
+# ==============================================================================
+services:
+  postgres:
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+
+  redis:
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"

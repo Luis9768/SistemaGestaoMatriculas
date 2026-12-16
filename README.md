@@ -21,10 +21,12 @@ gestao-matriculas/
 ## ⚙️ Como Executar
 
 ### 1. Iniciar o Banco de Dados (PostgreSQL)
-```bash
-docker compose up -d
+```powershell
+.\scripts\iniciar-banco.ps1
 ```
-*O PostgreSQL subirá na porta padrão `5432` (banco: `gestao_matriculas`, usuário: `matriculas_user`, senha: `matriculas_pass`).*
+*O PostgreSQL sobe em `127.0.0.1:5432` (banco: `gestao_matriculas`, usuário: `matriculas_user`, senha de dev: `matriculas_pass`). A porta é publicada só na sua máquina pelo `docker-compose.override.yml`; o script preenche senhas de desenvolvimento quando não há `.env`.*
+
+*Sem Docker: rode o backend com o perfil H2 (banco em arquivo): `.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=h2"`.*
 
 ### 2. Iniciar o Backend (Spring Boot)
 ```bash
