@@ -106,44 +106,47 @@ function CustomTooltipBar({ active, payload, label }: any) {
   );
 }
 
-/* ─── Top Metric KPI Card (Shadcn School Style) ────────── */
+/* ─── Card de indicador (KPI) ───────────────────────────
+ * Estrutura fixa em todos os cards para que números e rodapés fiquem alinhados:
+ * rótulo em uma linha, valor grande, status opcional e rodapé preso à base.
+ */
+type StatusKpi = 'positive' | 'warning' | 'neutral' | 'danger';
+
+const CLASSES_STATUS: Record<StatusKpi, { texto: string; ponto: string }> = {
+  positive: { texto: 'text-emerald-700 dark:text-emerald-400', ponto: 'bg-emerald-500' },
+  warning: { texto: 'text-amber-700 dark:text-amber-400', ponto: 'bg-amber-500' },
+  danger: { texto: 'text-rose-700 dark:text-rose-400', ponto: 'bg-rose-500' },
+  neutral: { texto: 'text-slate-600 dark:text-zinc-400', ponto: 'bg-slate-400 dark:bg-zinc-500' },
+};
+
 function MetricKpiCard({
   index,
   title,
   value,
-  badgeText,
-  badgeType = 'positive',
+  status,
+  statusType = 'neutral',
   subtitle,
   icon: Icon,
-  iconBg,
   iconColor,
   progressBar,
   progressColor,
+  progressMeta,
 }: {
   index: number;
   title: string;
   value: string | number;
-  badgeText: string;
-  badgeType?: 'positive' | 'warning' | 'neutral' | 'danger';
+  status?: string;
+  statusType?: StatusKpi;
   subtitle: string;
   icon: React.ComponentType<{ className?: string }>;
-  iconBg: string;
   iconColor: string;
   progressBar?: number;
   progressColor?: string;
+  /** Marca a meta (0–100) sobre a barra de progresso. */
+  progressMeta?: number;
 }) {
-  const getBadgeClasses = () => {
-    switch (badgeType) {
-      case 'positive':
-        return 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20';
-      case 'warning':
-        return 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20';
-      case 'danger':
-        return 'bg-rose-500/10 text-rose-700 dark:text-rose-400 border border-rose-500/20';
-      default:
-        return 'bg-slate-500/10 text-slate-700 dark:text-zinc-300 border border-slate-500/20';
-    }
-  };
+  const classesStatus = CLASSES_STATUS[statusType];
+  const progresso = typeof progressBar === 'number' ? Math.min(100, Math.max(0, progressBar)) : null;
 
   return (
     <motion.div
@@ -151,40 +154,50 @@ function MetricKpiCard({
       variants={cardVariants}
       initial="hidden"
       animate="visible"
-      className="bg-white dark:bg-[#121214] rounded-2xl border border-slate-200/90 dark:border-[#27272a] p-5 shadow-xs hover:border-slate-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between"
+      className="h-full min-w-0 bg-white dark:bg-[#121214] rounded-2xl border border-slate-200/90 dark:border-[#27272a] p-5 shadow-xs flex flex-col"
     >
-      <div>
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider font-mono">
-            {title}
-          </span>
-          <div className={`w-9 h-9 rounded-xl flex items-center justify-center ${iconBg} ${iconColor}`}>
-            <Icon className="w-4.5 h-4.5" />
-          </div>
-        </div>
-
-        <div className="mt-3 flex items-baseline gap-2.5">
-          <span className="text-3xl font-black text-slate-900 dark:text-white tracking-tight font-mono">
-            {value}
-          </span>
-          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${getBadgeClasses()}`}>
-            {badgeText}
-          </span>
-        </div>
+      <div className="flex items-center gap-2 min-w-0">
+        <Icon className={`w-4 h-4 shrink-0 ${iconColor}`} aria-hidden="true" />
+        <h3 className="text-sm font-medium text-slate-600 dark:text-zinc-400 truncate" title={title}>
+          {title}
+        </h3>
       </div>
 
-      <div className="mt-3.5 pt-3 border-t border-slate-100 dark:border-slate-800/60">
-        <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
-          {subtitle}
+      <p className="mt-3 font-display text-4xl font-bold tracking-tight tabular-nums leading-none text-slate-900 dark:text-white">
+        {value}
+      </p>
+
+      {status && (
+        <p className={`mt-2.5 flex items-center gap-1.5 text-sm font-medium ${classesStatus.texto}`}>
+          <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${classesStatus.ponto}`} aria-hidden="true" />
+          {status}
         </p>
-        {typeof progressBar === 'number' && (
-          <div className="mt-2 w-full bg-slate-100 dark:bg-slate-800 h-1.5 rounded-full overflow-hidden">
+      )}
+
+      <div className="mt-auto pt-4">
+        {progresso !== null && (
+          <div
+            role="progressbar"
+            aria-label={title}
+            aria-valuenow={progresso}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            className="relative mb-3 h-1.5 w-full rounded-full bg-slate-100 dark:bg-zinc-800"
+          >
             <div
-              className={`${progressColor || 'bg-indigo-600 dark:bg-indigo-500'} h-full rounded-full transition-all duration-500`}
-              style={{ width: `${Math.min(100, Math.max(0, progressBar))}%` }}
+              className={`${progressColor || 'bg-indigo-600 dark:bg-indigo-500'} h-full rounded-full transition-[width] duration-500`}
+              style={{ width: `${progresso}%` }}
             />
+            {typeof progressMeta === 'number' && (
+              <span
+                className="absolute -top-1 h-3.5 w-0.5 rounded-full bg-slate-400 dark:bg-zinc-500"
+                style={{ left: `${progressMeta}%` }}
+                aria-hidden="true"
+              />
+            )}
           </div>
         )}
+        <p className="text-sm leading-snug text-slate-500 dark:text-zinc-500">{subtitle}</p>
       </div>
     </motion.div>
   );
@@ -214,6 +227,11 @@ export function DashboardAnalytics({
   const [loadingTurma, setLoadingTurma] = useState(false);
   const [buscaAlunoTurma, setBuscaAlunoTurma] = useState('');
   const [filtroSituacaoTurma, setFiltroSituacaoTurma] = useState<'todos' | 'risco' | 'regulares'>('todos');
+
+  // Valores derivados usados nos cards de indicadores
+  const assiduidade = turmaDashboard?.taxaAssiduidadeTurma ?? 0;
+  const vagasLivres = stats ? Math.max(0, stats.totalVagas - stats.vagasOcupadas) : 0;
+  const alunosEmRisco = (stats?.totalEvasoes ?? 0) + (turmaDashboard?.alunosEmRiscoFaltas ?? 0);
 
   // Filtro de turmas na tabela da unidade
   const [buscaTurmaTabela, setBuscaTurmaTabela] = useState('');
@@ -415,75 +433,68 @@ export function DashboardAnalytics({
 
       {/* ─── 2. TOP METRIC CARDS (4-Column Bento Grid) ─── */}
       {stats && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {/* Card 1: Matrículas Ativas */}
-          <MetricKpiCard
-            index={0}
-            title="Matrículas Ativas"
-            value={stats.totalMatriculados}
-            badgeText="Cursando"
-            badgeType="positive"
-            subtitle={`em ${stats.totalTurmas} turmas abertas na unidade`}
-            icon={GraduationCap}
-            iconBg={activeSchoolTheme.subtleBtn}
-            iconColor={activeSchoolTheme.accentText}
-          />
+        <div className="@container">
+          <div className="grid grid-cols-1 @lg:grid-cols-2 @4xl:grid-cols-4 gap-4">
+            {/* Card 1: Matrículas ativas */}
+            <MetricKpiCard
+              index={0}
+              title="Matrículas ativas"
+              value={stats.totalMatriculados}
+              subtitle={`Em ${stats.totalTurmas} ${stats.totalTurmas === 1 ? 'turma aberta' : 'turmas abertas'} na unidade`}
+              icon={GraduationCap}
+              iconColor={activeSchoolTheme.accentText}
+            />
 
-          {/* Card 2: Assiduidade Global */}
-          <MetricKpiCard
-            index={1}
-            title="Assiduidade Global"
-            value={turmaDashboard && turmaDashboard.taxaAssiduidadeTurma > 0 ? `${turmaDashboard.taxaAssiduidadeTurma}%` : '—'}
-            badgeText="Meta ≥ 75%"
-            badgeType={
-              turmaDashboard && turmaDashboard.taxaAssiduidadeTurma > 0
-                ? (turmaDashboard.taxaAssiduidadeTurma >= 75 ? 'positive' : 'danger')
-                : 'neutral'
-            }
-            subtitle="Presença apurada nas chamadas escolares"
-            icon={Activity}
-            iconBg="bg-blue-500/10 dark:bg-blue-950/40"
-            iconColor="text-blue-600 dark:text-blue-400"
-          />
+            {/* Card 2: Assiduidade, comparada à meta de 75% */}
+            <MetricKpiCard
+              index={1}
+              title="Assiduidade"
+              value={assiduidade > 0 ? `${assiduidade}%` : '—'}
+              status={assiduidade > 0 ? (assiduidade >= 75 ? 'Acima da meta' : 'Abaixo da meta') : 'Sem chamadas registradas'}
+              statusType={assiduidade > 0 ? (assiduidade >= 75 ? 'positive' : 'danger') : 'neutral'}
+              subtitle="Meta de 75% de presença nas chamadas"
+              icon={Activity}
+              iconColor="text-blue-600 dark:text-blue-400"
+              progressBar={assiduidade > 0 ? assiduidade : undefined}
+              progressColor={assiduidade >= 75 ? 'bg-emerald-500' : 'bg-rose-500'}
+              progressMeta={75}
+            />
 
-          {/* Card 3: Ocupação de Vagas */}
-          <MetricKpiCard
-            index={2}
-            title="Ocupação das Vagas"
-            value={`${stats.taxaOcupacaoVagas}%`}
-            badgeText={`${Math.max(0, stats.totalVagas - stats.vagasOcupadas)} vagas livres`}
-            badgeType="neutral"
-            subtitle={`${stats.vagasOcupadas} ocupadas de ${stats.totalVagas} totais`}
-            icon={Layers}
-            iconBg={activeSchoolTheme.subtleBtn}
-            iconColor={activeSchoolTheme.accentText}
-            progressBar={stats.taxaOcupacaoVagas}
-            progressColor={activeSchoolTheme.progressBar}
-          />
+            {/* Card 3: Ocupação das vagas */}
+            <MetricKpiCard
+              index={2}
+              title="Ocupação das vagas"
+              value={`${stats.taxaOcupacaoVagas}%`}
+              status={`${vagasLivres} ${vagasLivres === 1 ? 'vaga livre' : 'vagas livres'}`}
+              statusType="neutral"
+              subtitle={`${stats.vagasOcupadas} de ${stats.totalVagas} vagas ocupadas`}
+              icon={Layers}
+              iconColor={activeSchoolTheme.accentText}
+              progressBar={stats.taxaOcupacaoVagas}
+              progressColor={activeSchoolTheme.progressBar}
+            />
 
-          {/* Card 4: Alunos em Atenção / Busca Ativa */}
-          <MetricKpiCard
-            index={3}
-            title="Alerta de Evasão"
-            value={stats.totalEvasoes + (turmaDashboard?.alunosEmRiscoFaltas || 0)}
-            badgeText="Busca Ativa"
-            badgeType={
-              stats.totalEvasoes + (turmaDashboard?.alunosEmRiscoFaltas || 0) > 0 ? 'warning' : 'positive'
-            }
-            subtitle="Alunos com 2+ faltas ou desligados"
-            icon={AlertTriangle}
-            iconBg="bg-amber-500/10 dark:bg-amber-950/40"
-            iconColor="text-amber-600 dark:text-amber-400"
-          />
+            {/* Card 4: Alunos em risco de evasão (busca ativa) */}
+            <MetricKpiCard
+              index={3}
+              title="Risco de evasão"
+              value={alunosEmRisco}
+              status={alunosEmRisco > 0 ? 'Fazer busca ativa' : 'Nenhum aluno em risco'}
+              statusType={alunosEmRisco > 0 ? 'warning' : 'positive'}
+              subtitle="Alunos com 2 ou mais faltas ou desligados"
+              icon={AlertTriangle}
+              iconColor="text-amber-600 dark:text-amber-400"
+            />
+          </div>
         </div>
       )}
 
       {/* ─── 3. MAIN BENTO GRID (12 COLUMNS) ─── */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* ── COLUNA ESQUERDA (8 COLUNAS) ── */}
-        <div className="lg:col-span-8 space-y-6">
-          {/* CARD 1: PAINEL ANALÍTICO COM TABS */}
-          <div className="bg-white dark:bg-[#121214] rounded-2xl border border-slate-200/90 dark:border-[#27272a] p-5 sm:p-6 shadow-xs space-y-5">
+        <div className="lg:col-span-8 flex flex-col">
+          {/* CARD 1: PAINEL ANALÍTICO COM TABS (estica até a altura da coluna direita) */}
+          <div className="flex-1 bg-white dark:bg-[#121214] rounded-2xl border border-slate-200/90 dark:border-[#27272a] p-5 sm:p-6 shadow-xs space-y-5">
             {/* Cabeçalho do Card com Seletor de Tabs */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-[#27272a]/60 pb-4">
               <div>
@@ -841,118 +852,6 @@ export function DashboardAnalytics({
               </div>
             )}
           </div>
-
-          {/* CARD 2: TURMAS EM ANDAMENTO & ROSTER TABLE */}
-          <div className="bg-white dark:bg-[#121214] rounded-2xl border border-slate-200/90 dark:border-[#27272a] p-5 sm:p-6 shadow-xs space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <h3 className="text-base font-extrabold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
-                  <GraduationCap className="w-4.5 h-4.5 text-indigo-500" />
-                  <span>Turmas Ativas da Unidade</span>
-                </h3>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <div className="relative">
-                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2" />
-                  <input
-                    type="text"
-                    placeholder="Filtrar turmas..."
-                    value={buscaTurmaTabela}
-                    onChange={(e) => setBuscaTurmaTabela(e.target.value)}
-                    className="pl-8 pr-3 py-1.5 bg-slate-50 dark:bg-[#09090b] border border-slate-200 dark:border-[#27272a] rounded-lg text-xs"
-                  />
-                </div>
-                <Link
-                  href="/turmas"
-                  className="text-xs font-bold text-slate-900 dark:text-white hover:text-slate-700 dark:hover:text-zinc-200 hover:underline flex items-center gap-1 shrink-0 transition-colors"
-                >
-                  <span>Ver todas</span>
-                  <ArrowRight className="w-3 h-3" />
-                </Link>
-              </div>
-            </div>
-
-            {/* Tabela de Turmas */}
-            <div className="border border-slate-100 dark:border-[#27272a]/80 rounded-xl overflow-hidden">
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50/70 dark:bg-[#09090b]/60 text-slate-500 dark:text-zinc-400 font-semibold border-b border-slate-100 dark:border-[#27272a]/80">
-                    <tr>
-                      <th className="py-2.5 px-3">Código & Curso</th>
-                      <th className="py-2.5 px-3">Educador / Regente</th>
-                      <th className="py-2.5 px-3">Horário & Sala</th>
-                      <th className="py-2.5 px-3">Ocupação</th>
-                      <th className="py-2.5 px-3 text-right">Ação</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-[#27272a]/50">
-                    {turmasFiltradas.length === 0 ? (
-                      <tr>
-                        <td colSpan={5} className="py-8 text-center text-slate-400 italic">
-                          Nenhuma turma encontrada.
-                        </td>
-                      </tr>
-                    ) : (
-                      turmasFiltradas.slice(0, 6).map((turma) => {
-                        const ocupadas = turma.vagasOcupadas || 0;
-                        const pct = Math.round((ocupadas / (turma.vagasTotais || 1)) * 100);
-                        const turmaTheme = getSchoolThemeColors(turma.escolaSigla || turma.codigo || escolaAtualObj?.sigla);
-
-                        return (
-                          <tr key={turma.id} className="hover:bg-slate-50/50 dark:hover:bg-zinc-800/30 transition-colors">
-                            <td className="py-2.5 px-3">
-                              <span className="font-bold text-slate-900 dark:text-white block font-mono">
-                                {turma.codigo}
-                              </span>
-                              <span className="text-[11px] text-slate-500 dark:text-zinc-400 truncate max-w-[160px] block">
-                                {turma.cursoNome}
-                              </span>
-                            </td>
-                            <td className="py-2.5 px-3 text-slate-700 dark:text-zinc-300">
-                              {turma.educadorResponsavel || 'A definir'}
-                            </td>
-                            <td className="py-2.5 px-3 text-slate-500 dark:text-zinc-400 text-[11px]">
-                              {turma.diasHorariosLocal || 'Conforme cronograma'}
-                            </td>
-                            <td className="py-2.5 px-3">
-                              <div className="w-28 space-y-1">
-                                <div className="flex justify-between text-[10px] font-mono font-bold text-slate-600 dark:text-zinc-300">
-                                  <span>{ocupadas}/{turma.vagasTotais}</span>
-                                  <span>{pct}%</span>
-                                </div>
-                                <div className="w-full bg-slate-100 dark:bg-zinc-800 h-1.5 rounded-full overflow-hidden">
-                                  <div
-                                    className={`h-full rounded-full transition-all duration-300 ${
-                                      pct >= 100
-                                        ? 'bg-rose-500'
-                                        : pct >= 80
-                                        ? 'bg-amber-500'
-                                        : turmaTheme.progressBar
-                                    }`}
-                                    style={{ width: `${Math.min(100, pct)}%` }}
-                                  />
-                                </div>
-                              </div>
-                            </td>
-                            <td className="py-2.5 px-3 text-right">
-                              <button
-                                type="button"
-                                onClick={() => router.push(`/turmas?turmaId=${turma.id}`)}
-                                className={`px-2.5 py-1 text-[11px] font-bold rounded-lg border border-slate-200 dark:border-[#27272a] hover:bg-slate-100 dark:hover:bg-[#18181b] ${turmaTheme.accentText} transition cursor-pointer`}
-                              >
-                                Ver Turma
-                              </button>
-                            </td>
-                          </tr>
-                        );
-                      })
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
         </div>
 
         {/* ── COLUNA DIREITA (4 COLUNAS) ── */}
@@ -1088,6 +987,119 @@ export function DashboardAnalytics({
               <span>Gerenciar Matrículas</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
+          </div>
+        </div>
+      </div>
+
+      {/* ─── 4. TURMAS ATIVAS (largura total, abaixo das duas colunas) ─── */}
+      {/* CARD 2: TURMAS EM ANDAMENTO & ROSTER TABLE */}
+      <div className="bg-white dark:bg-[#121214] rounded-2xl border border-slate-200/90 dark:border-[#27272a] p-5 sm:p-6 shadow-xs space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 className="text-base font-extrabold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
+              <GraduationCap className="w-4.5 h-4.5 text-indigo-500" />
+              <span>Turmas Ativas da Unidade</span>
+            </h3>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2" />
+              <input
+                type="text"
+                placeholder="Filtrar turmas..."
+                value={buscaTurmaTabela}
+                onChange={(e) => setBuscaTurmaTabela(e.target.value)}
+                className="pl-8 pr-3 py-1.5 bg-slate-50 dark:bg-[#09090b] border border-slate-200 dark:border-[#27272a] rounded-lg text-xs"
+              />
+            </div>
+            <Link
+              href="/turmas"
+              className="text-xs font-bold text-slate-900 dark:text-white hover:text-slate-700 dark:hover:text-zinc-200 hover:underline flex items-center gap-1 shrink-0 transition-colors"
+            >
+              <span>Ver todas</span>
+              <ArrowRight className="w-3 h-3" />
+            </Link>
+          </div>
+        </div>
+
+        {/* Tabela de Turmas */}
+        <div className="border border-slate-100 dark:border-[#27272a]/80 rounded-xl overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-slate-50/70 dark:bg-[#09090b]/60 text-slate-500 dark:text-zinc-400 font-semibold border-b border-slate-100 dark:border-[#27272a]/80">
+                <tr>
+                  <th className="py-2.5 px-3">Código & Curso</th>
+                  <th className="py-2.5 px-3">Educador / Regente</th>
+                  <th className="py-2.5 px-3">Horário & Sala</th>
+                  <th className="py-2.5 px-3">Ocupação</th>
+                  <th className="py-2.5 px-3 text-right">Ação</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-[#27272a]/50">
+                {turmasFiltradas.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="py-8 text-center text-slate-400 italic">
+                      Nenhuma turma encontrada.
+                    </td>
+                  </tr>
+                ) : (
+                  turmasFiltradas.slice(0, 6).map((turma) => {
+                    const ocupadas = turma.vagasOcupadas || 0;
+                    const pct = Math.round((ocupadas / (turma.vagasTotais || 1)) * 100);
+                    const turmaTheme = getSchoolThemeColors(turma.escolaSigla || turma.codigo || escolaAtualObj?.sigla);
+
+                    return (
+                      <tr key={turma.id} className="hover:bg-slate-50/50 dark:hover:bg-zinc-800/30 transition-colors">
+                        <td className="py-2.5 px-3">
+                          <span className="font-bold text-slate-900 dark:text-white block font-mono">
+                            {turma.codigo}
+                          </span>
+                          <span className="text-[11px] text-slate-500 dark:text-zinc-400 truncate max-w-[160px] block">
+                            {turma.cursoNome}
+                          </span>
+                        </td>
+                        <td className="py-2.5 px-3 text-slate-700 dark:text-zinc-300">
+                          {turma.educadorResponsavel || 'A definir'}
+                        </td>
+                        <td className="py-2.5 px-3 text-slate-500 dark:text-zinc-400 text-[11px]">
+                          {turma.diasHorariosLocal || 'Conforme cronograma'}
+                        </td>
+                        <td className="py-2.5 px-3">
+                          <div className="w-28 space-y-1">
+                            <div className="flex justify-between text-[10px] font-mono font-bold text-slate-600 dark:text-zinc-300">
+                              <span>{ocupadas}/{turma.vagasTotais}</span>
+                              <span>{pct}%</span>
+                            </div>
+                            <div className="w-full bg-slate-100 dark:bg-zinc-800 h-1.5 rounded-full overflow-hidden">
+                              <div
+                                className={`h-full rounded-full transition-all duration-300 ${
+                                  pct >= 100
+                                    ? 'bg-rose-500'
+                                    : pct >= 80
+                                    ? 'bg-amber-500'
+                                    : turmaTheme.progressBar
+                                }`}
+                                style={{ width: `${Math.min(100, pct)}%` }}
+                              />
+                            </div>
+                          </div>
+                        </td>
+                        <td className="py-2.5 px-3 text-right">
+                          <button
+                            type="button"
+                            onClick={() => router.push(`/turmas?turmaId=${turma.id}`)}
+                            className={`px-2.5 py-1 text-[11px] font-bold rounded-lg border border-slate-200 dark:border-[#27272a] hover:bg-slate-100 dark:hover:bg-[#18181b] ${turmaTheme.accentText} transition cursor-pointer`}
+                          >
+                            Ver Turma
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
           </div>
         </div>
       </div>
