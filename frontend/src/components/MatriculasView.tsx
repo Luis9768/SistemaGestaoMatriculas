@@ -12,7 +12,20 @@ import {
   EyeOff,
   FileSpreadsheet,
   Download,
+  Globe,
+  MapPin,
+  Ticket,
+  ClipboardList,
+  Ban,
+  type LucideIcon,
 } from 'lucide-react';
+import {
+  DistribuicaoStatus,
+  ORDEM_STATUS,
+  StatusPill,
+  infoStatus,
+  statusEncerrado,
+} from './matriculas/statusMatricula';
 import { Matricula, Escola } from '@/lib/api';
 import { getSchoolThemeColors } from '@/lib/escolaUtils';
 import {
@@ -41,18 +54,41 @@ const getDotColorPorEscola = (sigla?: string, codigoTurma?: string) => {
   const chave = (sigla || (codigoTurma ? codigoTurma.split('-')[0] : '')).toUpperCase();
   switch (chave) {
     case 'ELT':
-      return 'bg-violet-500 shadow-[0_0_6px_rgba(139,92,246,0.35)]';
+      return 'bg-violet-500';
     case 'ELD':
-      return 'bg-rose-500 shadow-[0_0_6px_rgba(244,63,94,0.35)]';
+      return 'bg-pink-500';
     case 'ELCV':
-      return 'bg-sky-500 shadow-[0_0_6px_rgba(14,165,233,0.35)]';
+      return 'bg-sky-500';
     case 'ELIA':
     case 'EMIA':
-      return 'bg-amber-500 shadow-[0_0_6px_rgba(245,158,11,0.35)]';
+      return 'bg-amber-500';
     default:
       return 'bg-zinc-400';
   }
 };
+
+const CANAIS: Record<string, { rotulo: string; icone: LucideIcon }> = {
+  CULTURA_AZ: { rotulo: 'Cultura AZ', icone: Ticket },
+  SITE: { rotulo: 'Portal Web', icone: Globe },
+  FORMS: { rotulo: 'Formulário', icone: ClipboardList },
+  PLANILHA: { rotulo: 'Planilha', icone: FileSpreadsheet },
+  PRESENCIAL: { rotulo: 'Presencial', icone: MapPin },
+};
+
+function CanalOrigem({ canal }: { canal?: string }) {
+  if (!canal) return null;
+  const info = CANAIS[canal] ?? CANAIS.PRESENCIAL;
+  const Icone = info.icone;
+  return (
+    <span
+      className="inline-flex items-center gap-1 text-xs text-slate-500 dark:text-zinc-500"
+      title={`Matrícula recebida por: ${info.rotulo}`}
+    >
+      <Icone className="h-3.5 w-3.5 shrink-0" aria-hidden />
+      {info.rotulo}
+    </span>
+  );
+}
 
 interface MatriculasViewProps {
   matriculas: Matricula[];
@@ -90,18 +126,8 @@ export function MatriculasView({
     return Array.from(set).sort();
   }, [matriculas]);
 
-  const contagens = useMemo(() => {
-    return {
-      total: matriculas.length,
-      confirmada: matriculas.filter((m) => m.status === 'CONFIRMADA').length,
-      cancelada: matriculas.filter((m) => m.status === 'CANCELADA').length,
-      desistente: matriculas.filter((m) => m.status === 'DESISTENTE_FALTAS').length,
-      concluida: matriculas.filter((m) => m.status === 'CONCLUIDA').length,
-    };
-  }, [matriculas]);
-
-  // Filtragem dos registros
-  const matriculasFiltradas = useMemo(() => {
+  // Filtros de busca, canal e núcleo (sem a situação): base da faixa de distribuição
+  const matriculasSemFiltroStatus = useMemo(() => {
     return matriculas.filter((m) => {
       if (busca.trim()) {
         const q = busca.toLowerCase();
@@ -115,11 +141,33 @@ export function MatriculasView({
         if (!matchNome && !matchCpf && !matchEmail && !matchTurma && !matchCurso) return false;
       }
       if (filtroCanal && m.canalOrigem !== filtroCanal) return false;
-      if (filtroStatus && m.status !== filtroStatus) return false;
       if (filtroEscolaSigla && m.escolaSigla !== filtroEscolaSigla) return false;
       return true;
     });
-  }, [matriculas, busca, filtroCanal, filtroStatus, filtroEscolaSigla]);
+  }, [matriculas, busca, filtroCanal, filtroEscolaSigla]);
+
+  const contagemPorStatus = useMemo(() => {
+    const c: Record<string, number> = {};
+    matriculasSemFiltroStatus.forEach((m) => {
+      c[m.status] = (c[m.status] ?? 0) + 1;
+    });
+    return c;
+  }, [matriculasSemFiltroStatus]);
+
+  const statusPresentes = useMemo(() => {
+    const todos = Object.keys(contagemPorStatus);
+    return ORDEM_STATUS.filter((st) => todos.includes(st)).concat(
+      todos.filter((st) => !ORDEM_STATUS.includes(st))
+    );
+  }, [contagemPorStatus]);
+
+  const matriculasFiltradas = useMemo(
+    () =>
+      filtroStatus
+        ? matriculasSemFiltroStatus.filter((m) => m.status === filtroStatus)
+        : matriculasSemFiltroStatus,
+    [matriculasSemFiltroStatus, filtroStatus]
+  );
 
   // Resetar página quando qualquer filtro for alterado
   useEffect(() => {
@@ -143,42 +191,11 @@ export function MatriculasView({
 
   const temFiltroAtivo = Boolean(busca || filtroCanal || filtroStatus || filtroEscolaSigla);
 
-  const renderStatus = (status: string) => {
-    switch (status) {
-      case 'CONFIRMADA':
-        return (
-          <div className="flex items-center gap-1.5 text-xs text-emerald-600 dark:text-emerald-400 font-medium">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
-            <span>Confirmada</span>
-          </div>
-        );
-      case 'CONCLUIDA':
-        return (
-          <div className="flex items-center gap-1.5 text-xs text-purple-600 dark:text-purple-400 font-medium">
-            <span className="w-1.5 h-1.5 rounded-full bg-purple-500 shrink-0" />
-            <span>Concluída</span>
-          </div>
-        );
-      case 'CANCELADA':
-        return (
-          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
-            Cancelada
-          </span>
-        );
-      case 'DESISTENTE_FALTAS':
-        return (
-          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
-            Desistente
-          </span>
-        );
-      default:
-        return (
-          <div className="flex items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400 font-medium">
-            <span className="w-1.5 h-1.5 rounded-full bg-zinc-400 shrink-0" />
-            <span>{status}</span>
-          </div>
-        );
-    }
+  const limparFiltros = () => {
+    setBusca('');
+    setFiltroCanal('');
+    setFiltroStatus('');
+    setFiltroEscolaSigla('');
   };
 
   const handleExportarExcel = (apenasAtivos = true) => {
@@ -203,10 +220,7 @@ export function MatriculasView({
 
     const rows = baseLista.map((m) => {
       const codMatricula = `MAT-${String(m.id).padStart(5, '0')}`;
-      let situacao = 'Confirmada (Ativa)';
-      if (m.status === 'CANCELADA') situacao = 'Cancelada';
-      else if (m.status === 'DESISTENTE_FALTAS') situacao = 'Desistente (Faltas)';
-      else if (m.status === 'CONCLUIDA') situacao = 'Concluída';
+      const situacao = infoStatus(m.status).descricao;
 
       return [
         `"${codMatricula}"`,
@@ -348,28 +362,17 @@ export function MatriculasView({
               onValueChange={(val) => setFiltroStatus(val === 'ALL' ? '' : val)}
             >
               <SelectTrigger className="h-9">
-                <SelectValue placeholder="Filtrar por Status" />
+                <SelectValue placeholder="Situação" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="ALL" badge={contagens.total}>
-                  Todos os Status
+                <SelectItem value="ALL" badge={matriculasSemFiltroStatus.length}>
+                  Todas as situações
                 </SelectItem>
-                <SelectItem value="CONFIRMADA" badge={contagens.confirmada}>
-                  Confirmadas
-                </SelectItem>
-                <SelectItem value="CANCELADA" badge={contagens.cancelada}>
-                  Canceladas
-                </SelectItem>
-                {contagens.desistente > 0 && (
-                  <SelectItem value="DESISTENTE_FALTAS" badge={contagens.desistente}>
-                    Desistentes
+                {statusPresentes.map((st) => (
+                  <SelectItem key={st} value={st} badge={contagemPorStatus[st]}>
+                    {infoStatus(st).rotulo}
                   </SelectItem>
-                )}
-                {contagens.concluida > 0 && (
-                  <SelectItem value="CONCLUIDA" badge={contagens.concluida}>
-                    Concluídas
-                  </SelectItem>
-                )}
+                ))}
               </SelectContent>
             </Select>
           </div>
@@ -377,12 +380,7 @@ export function MatriculasView({
           {temFiltroAtivo && (
             <button
               type="button"
-              onClick={() => {
-                setBusca('');
-                setFiltroCanal('');
-                setFiltroStatus('');
-                setFiltroEscolaSigla('');
-              }}
+              onClick={limparFiltros}
               className="h-9 px-3 rounded-xl border border-slate-200 dark:border-[#27272a] bg-slate-100 hover:bg-slate-200 dark:bg-[#18181b] dark:hover:bg-[#27272a] text-slate-700 dark:text-zinc-200 text-xs font-semibold transition cursor-pointer shrink-0"
               title="Limpar todos os filtros"
             >
@@ -394,207 +392,268 @@ export function MatriculasView({
 
       {/* Tabela de Matrículas */}
       <div className="bg-white dark:bg-[#121214] rounded-2xl border border-slate-200/90 dark:border-[#27272a] shadow-xs overflow-hidden">
-        {/* Barra superior de contagem rápida */}
-        <div className="px-5 py-2.5 border-b border-slate-100 dark:border-zinc-800/80 flex items-center justify-between text-xs text-slate-500 dark:text-zinc-400">
-          <span>
-            Exibindo{' '}
-            <strong className="font-semibold text-slate-800 dark:text-slate-200">
-              {indiceInicio}–{indiceFim}
-            </strong>{' '}
-            de{' '}
-            <strong className="font-semibold text-slate-800 dark:text-slate-200">
-              {matriculasFiltradas.length}
-            </strong>{' '}
-            matrículas
-            {matriculasFiltradas.length !== matriculas.length && (
-              <span className="text-zinc-500"> (total cadastrado: {matriculas.length})</span>
+        {/* Distribuição por situação (também funciona como filtro rápido) */}
+        <DistribuicaoStatus
+          contagem={contagemPorStatus}
+          total={matriculasSemFiltroStatus.length}
+          selecionado={filtroStatus}
+          onSelecionar={setFiltroStatus}
+        />
+
+        {matriculasPaginadas.length === 0 ? (
+          <div className="px-5 py-14 text-center">
+            <p className="text-sm font-medium text-slate-700 dark:text-zinc-200">
+              Nenhuma matrícula encontrada
+            </p>
+            <p className="mt-1 text-xs text-slate-500 dark:text-zinc-500">
+              {temFiltroAtivo
+                ? 'Ajuste a busca ou os filtros para ver mais resultados.'
+                : 'As matrículas aparecem aqui assim que forem registradas.'}
+            </p>
+            {temFiltroAtivo && (
+              <button
+                type="button"
+                onClick={limparFiltros}
+                className="mt-4 h-9 px-3.5 rounded-xl border border-slate-200 dark:border-white/10 text-xs font-semibold text-slate-700 dark:text-zinc-200 hover:bg-slate-100 dark:hover:bg-white/[0.06] transition cursor-pointer"
+              >
+                Limpar filtros
+              </button>
             )}
-          </span>
-          <span className="text-[11px] text-zinc-500">
-            Página {paginaAtual} de {totalPaginas}
-          </span>
-        </div>
-
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs min-w-[920px]">
-            <colgroup>
-              <col className="w-[24%] min-w-[210px]" />
-              <col className="w-[24%] min-w-[200px]" />
-              <col className="w-[26%] min-w-[220px]" />
-              <col className="w-[12%] min-w-[120px]" />
-              <col className="w-[14%] min-w-[170px]" />
-            </colgroup>
-            <thead className="bg-slate-50/95 dark:bg-[#18181b]/95 backdrop-blur-xs text-[#8b8b95] font-semibold sticky top-0 z-10 border-b border-slate-200/80 dark:border-zinc-800 text-[11px] uppercase tracking-[0.06em]">
-              <tr>
-                <th className="px-4 py-3">Nome do Participante</th>
-                <th className="px-4 py-3">Contato</th>
-                <th className="px-4 py-3">Turma & Curso</th>
-                <th className="px-4 py-3 text-left">Status</th>
-                <th className="px-4 py-3 text-right sticky right-0 bg-slate-50/95 dark:bg-[#18181b]/95 z-20 backdrop-blur-xs">
-                  Ações
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06]">
-              {matriculasPaginadas.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="px-5 py-12 text-center text-slate-400 dark:text-zinc-500">
-                    <p className="font-medium text-xs">
-                      Nenhuma matrícula localizada com os filtros selecionados.
-                    </p>
-                  </td>
-                </tr>
-              ) : (
-                matriculasPaginadas.map((m) => {
-                  const cpfRevelado = Boolean(cpfsRevelados[m.id]);
-
-                  return (
-                    <tr
-                      key={m.id}
-                      className="hover:bg-slate-50/70 dark:hover:bg-white/[0.03] transition-colors group"
-                    >
-                      {/* 1. Nome do Participante (limpo, sem avatares/IDs/contadores extras) */}
-                      <td className="px-4 py-3">
-                        <div className="flex items-center gap-2 min-w-0">
+          </div>
+        ) : (
+          <>
+            {/* Celular: lista empilhada */}
+            <ul className="md:hidden divide-y divide-slate-100 dark:divide-white/[0.06]">
+              {matriculasPaginadas.map((m) => {
+                const cpfRevelado = Boolean(cpfsRevelados[m.id]);
+                const encerrada = statusEncerrado(m.status);
+                return (
+                  <li key={m.id} className="px-4 py-4">
+                    <div className={encerrada ? 'opacity-55' : ''}>
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
                           <button
                             type="button"
                             onClick={() => onOpenPerfilAluno(m.alunoId)}
-                            className="font-semibold text-slate-900 dark:text-zinc-100 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors text-left cursor-pointer"
-                            title="Abrir prontuário do aluno"
+                            className="text-left text-sm font-semibold text-slate-900 dark:text-zinc-50 hover:underline underline-offset-4 decoration-slate-300 dark:decoration-zinc-600 cursor-pointer"
                           >
                             {m.alunoNome}
                           </button>
-                          {m.alunoMenorDeIdade && (
-                            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20 shrink-0">
-                              Menor
-                            </span>
-                          )}
-                        </div>
-                        <div className="font-mono text-[10px] text-zinc-400 dark:text-zinc-500 mt-0.5 tracking-tight font-medium">
-                          MAT-{String(m.id).padStart(5, '0')}
-                        </div>
-                      </td>
-
-                      {/* 2. Contato: E-mail e CPF mascarado */}
-                      <td className="px-4 py-3">
-                        <div className="min-w-0">
-                          <div
-                            className="text-slate-800 dark:text-zinc-300 font-normal text-xs truncate"
-                            title={m.alunoEmail}
-                          >
-                            {m.alunoEmail || '—'}
-                          </div>
-
-                          <div className="flex items-center gap-1.5 mt-0.5">
-                            <span className="font-mono text-[11px] text-[#a1a1aa] dark:text-zinc-400 tabular-nums font-normal select-all">
-                              {cpfRevelado
-                                ? formatarCpfCompleto(m.alunoCpf)
-                                : mascararCpf(m.alunoCpf)}
-                            </span>
-                            {m.alunoCpf && (
-                              <button
-                                type="button"
-                                onClick={() => toggleRevelarCpf(m.id)}
-                                className="text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 transition p-0.5 cursor-pointer"
-                                title={cpfRevelado ? 'Ocultar CPF' : 'Revelar CPF completo'}
-                              >
-                                {cpfRevelado ? (
-                                  <EyeOff className="w-3 h-3" />
-                                ) : (
-                                  <Eye className="w-3 h-3" />
-                                )}
-                              </button>
+                          <div className="mt-0.5 flex items-center gap-2 text-xs text-slate-500 dark:text-zinc-500 tabular-nums">
+                            MAT-{String(m.id).padStart(5, '0')}
+                            {m.alunoMenorDeIdade && (
+                              <span className="rounded-md bg-amber-500/10 px-1.5 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-300">
+                                Menor de idade
+                              </span>
                             )}
                           </div>
                         </div>
-                      </td>
+                        <StatusPill status={m.status} />
+                      </div>
 
-                      {/* 3. Turma & Curso */}
-                      <td className="px-4 py-3">
-                        <div
-                          className="text-xs font-medium text-slate-900 dark:text-zinc-200 truncate"
-                          title={m.cursoNome}
-                        >
-                          {m.cursoNome}
-                        </div>
-                        <div className="flex items-center gap-2 mt-0.5 flex-wrap">
-                          <div className="flex items-center gap-1.5">
-                            <span
-                              className={`w-1.5 h-1.5 rounded-full shrink-0 ${getDotColorPorEscola(
-                                m.escolaSigla,
-                                m.turmaCodigo
-                              )}`}
-                              title={m.escolaSigla || 'Núcleo'}
-                            />
-                            <span className="font-mono text-[11px] text-zinc-500 dark:text-zinc-400 font-normal">
-                              {m.turmaCodigo}
-                            </span>
-                          </div>
-                          {m.canalOrigem && (
-                            <span
-                              className={`text-[10px] font-semibold px-1.5 py-0.5 rounded border ${
-                                m.canalOrigem === 'CULTURA_AZ'
-                                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800'
-                                  : m.canalOrigem === 'SITE'
-                                  ? 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800'
-                                  : m.canalOrigem === 'FORMS'
-                                  ? 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800'
-                                  : m.canalOrigem === 'PLANILHA'
-                                  ? 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/40 dark:text-indigo-300 dark:border-indigo-800'
-                                  : 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-zinc-800 dark:text-zinc-300 dark:border-zinc-700'
-                              }`}
-                            >
-                              {m.canalOrigem === 'CULTURA_AZ'
-                                ? 'Cultura AZ'
-                                : m.canalOrigem === 'SITE'
-                                ? 'Portal Web'
-                                : m.canalOrigem === 'FORMS'
-                                ? 'Formulário'
-                                : m.canalOrigem === 'PLANILHA'
-                                ? 'Planilha'
-                                : 'Presencial'}
-                            </span>
-                          )}
-                        </div>
-                      </td>
-
-                      {/* 4. Status */}
-                      <td className="px-4 py-3 text-left whitespace-nowrap">
-                        {renderStatus(m.status)}
-                      </td>
-
-                      {/* 5. Ações */}
-                      <td className="px-4 py-3 text-right whitespace-nowrap sticky right-0 bg-white dark:bg-[#121214] group-hover:bg-slate-50/90 dark:group-hover:bg-[#161618] transition-colors z-10 shadow-[-8px_0_12px_-4px_rgba(0,0,0,0.06)] dark:shadow-[-8px_0_12px_-4px_rgba(0,0,0,0.4)]">
-                        <div className="flex items-center justify-end gap-1.5">
+                      <div className="mt-3 text-[13px] font-medium text-slate-800 dark:text-zinc-200">
+                        {m.cursoNome}
+                      </div>
+                      <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 dark:text-zinc-400">
+                        <span className="inline-flex items-center gap-1.5">
+                          <span
+                            className={`h-2 w-2 rounded-full ${getDotColorPorEscola(m.escolaSigla, m.turmaCodigo)}`}
+                            aria-hidden
+                          />
+                          {m.turmaCodigo}
+                        </span>
+                        <CanalOrigem canal={m.canalOrigem} />
+                      </div>
+                      <div className="mt-2 truncate text-xs text-slate-600 dark:text-zinc-400">
+                        {m.alunoEmail || 'Sem e-mail'}
+                      </div>
+                      {m.alunoCpf && (
+                        <div className="mt-0.5 flex items-center gap-1 text-xs tabular-nums text-slate-500 dark:text-zinc-500">
+                          CPF {cpfRevelado ? formatarCpfCompleto(m.alunoCpf) : mascararCpf(m.alunoCpf)}
                           <button
                             type="button"
-                            onClick={() => onOpenPerfilAluno(m.alunoId)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-zinc-700/70 bg-transparent hover:bg-slate-100 dark:hover:bg-zinc-800 text-xs font-medium text-slate-700 dark:text-zinc-200 transition cursor-pointer active:scale-95"
-                            title="Abrir prontuário completo do aluno"
+                            onClick={() => toggleRevelarCpf(m.id)}
+                            className="p-1 text-slate-400 hover:text-slate-700 dark:text-zinc-500 dark:hover:text-zinc-200 cursor-pointer"
+                            aria-label={cpfRevelado ? 'Ocultar CPF' : 'Mostrar CPF completo'}
                           >
-                            <span>Prontuário</span>
-                            <ArrowUpRight className="w-3.5 h-3.5 text-slate-400 dark:text-zinc-400" />
+                            {cpfRevelado ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                           </button>
+                        </div>
+                      )}
+                    </div>
 
-                          {m.status !== 'CANCELADA' && m.status !== 'DESISTENTE_FALTAS' && (
+                    <div className="mt-3 flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => onOpenPerfilAluno(m.alunoId)}
+                        className="inline-flex flex-1 items-center justify-center gap-1 h-9 rounded-lg border border-slate-200 dark:border-white/10 text-xs font-semibold text-slate-800 dark:text-zinc-100 hover:bg-slate-100 dark:hover:bg-white/[0.06] transition cursor-pointer"
+                      >
+                        Prontuário
+                        <ArrowUpRight className="w-3.5 h-3.5 text-slate-400 dark:text-zinc-500" />
+                      </button>
+                      {m.status !== 'CANCELADA' && m.status !== 'DESISTENTE_FALTAS' && (
+                        <button
+                          type="button"
+                          onClick={() => onCancelarMatricula(m.id)}
+                          className="h-9 px-3 rounded-lg text-xs font-medium text-slate-500 dark:text-zinc-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:text-rose-400 dark:hover:bg-rose-500/10 transition cursor-pointer"
+                          aria-label={`Cancelar matrícula de ${m.alunoNome}`}
+                        >
+                          Cancelar
+                        </button>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+
+            {/* Telas médias e grandes: tabela */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full table-fixed text-left min-w-[860px]">
+                <colgroup>
+                  <col />
+                  <col />
+                  <col />
+                  <col className="w-[148px]" />
+                  <col className="w-[172px]" />
+                </colgroup>
+                <thead className="text-xs font-medium text-slate-500 dark:text-zinc-500 border-b border-slate-100 dark:border-white/[0.06]">
+                  <tr>
+                    <th scope="col" className="px-5 py-3 font-medium">Participante</th>
+                    <th scope="col" className="px-4 py-3 font-medium">Contato</th>
+                    <th scope="col" className="px-4 py-3 font-medium">Turma e curso</th>
+                    <th scope="col" className="px-4 py-3 font-medium">Situação</th>
+                    <th scope="col" className="px-5 py-3 sticky right-0 bg-white dark:bg-[#121214]">
+                      <span className="sr-only">Ações</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06]">
+                  {matriculasPaginadas.map((m) => {
+                    const cpfRevelado = Boolean(cpfsRevelados[m.id]);
+                    const encerrada = statusEncerrado(m.status);
+                    const esmaecer = encerrada ? 'opacity-55' : '';
+
+                    return (
+                      <tr
+                        key={m.id}
+                        className="group hover:bg-slate-50 dark:hover:bg-[#18181a] transition-colors"
+                      >
+                        {/* Participante */}
+                        <td className="px-5 py-4 align-top">
+                          <div className={esmaecer}>
                             <button
                               type="button"
-                              onClick={() => onCancelarMatricula(m.id)}
-                              className="px-2 py-1 rounded-lg border border-rose-200/60 dark:border-rose-900/40 bg-rose-50/40 dark:bg-rose-950/20 hover:bg-rose-100/70 dark:hover:bg-rose-900/40 text-rose-600 dark:text-rose-400 text-xs font-medium transition cursor-pointer active:scale-95"
-                              title="Cancelar matrícula"
+                              onClick={() => onOpenPerfilAluno(m.alunoId)}
+                              className="text-left text-sm font-semibold text-slate-900 dark:text-zinc-50 hover:underline underline-offset-4 decoration-slate-300 dark:decoration-zinc-600 cursor-pointer focus-visible:outline-none focus-visible:underline"
+                              title="Abrir prontuário"
                             >
-                              Cancelar
+                              {m.alunoNome}
                             </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
+                            <div className="mt-1 flex items-center gap-2 text-xs text-slate-500 dark:text-zinc-500 tabular-nums">
+                              MAT-{String(m.id).padStart(5, '0')}
+                              {m.alunoMenorDeIdade && (
+                                <span className="rounded-md bg-amber-500/10 px-1.5 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-300">
+                                  Menor de idade
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </td>
+
+                        {/* Contato */}
+                        <td className="px-4 py-4 align-top">
+                          <div className={`min-w-0 ${esmaecer}`}>
+                            <div
+                              className="truncate text-[13px] text-slate-700 dark:text-zinc-300"
+                              title={m.alunoEmail}
+                            >
+                              {m.alunoEmail || 'Sem e-mail'}
+                            </div>
+                            {m.alunoCpf ? (
+                              <div className="mt-1 flex items-center gap-1 text-xs tabular-nums text-slate-500 dark:text-zinc-500">
+                                <span className="select-all">
+                                  {cpfRevelado ? formatarCpfCompleto(m.alunoCpf) : mascararCpf(m.alunoCpf)}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => toggleRevelarCpf(m.id)}
+                                  className="rounded p-0.5 text-slate-400 hover:text-slate-700 dark:text-zinc-500 dark:hover:text-zinc-200 transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400"
+                                  aria-label={cpfRevelado ? 'Ocultar CPF' : 'Mostrar CPF completo'}
+                                  title={cpfRevelado ? 'Ocultar CPF' : 'Mostrar CPF completo'}
+                                >
+                                  {cpfRevelado ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                                </button>
+                              </div>
+                            ) : (
+                              <div className="mt-1 text-xs text-slate-400 dark:text-zinc-600">CPF não informado</div>
+                            )}
+                          </div>
+                        </td>
+
+                        {/* Turma e curso */}
+                        <td className="px-4 py-4 align-top">
+                          <div className={`min-w-0 ${esmaecer}`}>
+                            <div
+                              className="line-clamp-2 text-[13px] font-medium leading-snug text-slate-800 dark:text-zinc-200"
+                              title={m.cursoNome}
+                            >
+                              {m.cursoNome}
+                            </div>
+                            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 dark:text-zinc-400">
+                              <span className="inline-flex items-center gap-1.5 tabular-nums">
+                                <span
+                                  className={`h-2 w-2 shrink-0 rounded-full ${getDotColorPorEscola(m.escolaSigla, m.turmaCodigo)}`}
+                                  title={m.escolaSigla || 'Núcleo'}
+                                  aria-hidden
+                                />
+                                {m.turmaCodigo}
+                              </span>
+                              <CanalOrigem canal={m.canalOrigem} />
+                            </div>
+                          </div>
+                        </td>
+
+                        {/* Situação */}
+                        <td className="px-4 py-4 align-top">
+                          <StatusPill status={m.status} />
+                        </td>
+
+                        {/* Ações */}
+                        <td className="px-5 py-4 align-top text-right whitespace-nowrap sticky right-0 bg-white dark:bg-[#121214] group-hover:bg-slate-50 dark:group-hover:bg-[#18181a] transition-colors shadow-[-14px_0_14px_-14px_rgba(15,23,42,0.18)] dark:shadow-[-14px_0_14px_-14px_rgba(0,0,0,0.9)]">
+                          <div className="flex items-center justify-end gap-1">
+                            <button
+                              type="button"
+                              onClick={() => onOpenPerfilAluno(m.alunoId)}
+                              className="inline-flex items-center gap-1 h-8 px-3 rounded-lg border border-slate-200 dark:border-white/10 text-xs font-semibold text-slate-800 dark:text-zinc-100 hover:bg-slate-100 dark:hover:bg-white/[0.06] transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 dark:focus-visible:ring-zinc-500"
+                              title="Abrir prontuário completo"
+                            >
+                              Prontuário
+                              <ArrowUpRight className="w-3.5 h-3.5 text-slate-400 dark:text-zinc-500" />
+                            </button>
+                            {m.status !== 'CANCELADA' && m.status !== 'DESISTENTE_FALTAS' ? (
+                              <button
+                                type="button"
+                                onClick={() => onCancelarMatricula(m.id)}
+                                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 dark:text-zinc-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:text-rose-400 dark:hover:bg-rose-500/10 focus-visible:text-rose-600 dark:focus-visible:text-rose-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/50 transition cursor-pointer"
+                                aria-label={`Cancelar matrícula de ${m.alunoNome}`}
+                                title="Cancelar matrícula"
+                              >
+                                <Ban className="h-4 w-4" />
+                              </button>
+                            ) : (
+                              <span className="w-8" aria-hidden />
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
 
         {/* Rodapé de Paginação e Navegação */}
         <div className="px-5 py-3 border-t border-slate-100 dark:border-zinc-800/80 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 dark:text-zinc-400 bg-slate-50/50 dark:bg-[#121214]">
